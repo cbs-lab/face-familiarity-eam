@@ -14,22 +14,28 @@ This file wrangles data for Experiment 1 in the face familiarity study.
 #| include: false
 
 pkgs <- c(
-  "tidyverse", "here", "patchwork"
-  )
+  "tidyverse",
+  "here",
+  "patchwork"
+)
 vapply(
-  pkgs, library, logical(1), character.only = TRUE, logical.return = TRUE
-  )
+  pkgs,
+  library,
+  logical(1),
+  character.only = TRUE,
+  logical.return = TRUE
+)
 
 theme_set(
   theme_bw() +
     theme(
-      text  = element_text(size = 15, face = "bold"),
+      text = element_text(size = 15, face = "bold"),
       title = element_text(size = 15, face = "bold"),
       legend.position = "none"
     )
 )
 
-safe_pal  <- paletteer::paletteer_d("rcartocolor::Safe", 4)
+safe_pal <- paletteer::paletteer_d("rcartocolor::Safe", 4)
 
 myColors_1 <- c("Novel" = safe_pal[1], "Learned" = safe_pal[2])
 
@@ -47,15 +53,16 @@ already exist.
 #| eval: false
 
 raw <- list.files(
-  path       = here("exp_1", "data", "raw"),
-  pattern    = "^raw.*csv",
+  path = here("exp_1", "data", "raw"),
+  pattern = "^raw.*csv",
   full.names = TRUE,
-  recursive  = TRUE
+  recursive = TRUE
 ) |>
   set_names() |>
-  map(read_csv,
-      col_names = c("subj", "block", "trial", "keypress", "rt", "ori", "stim"),
-      show_col_types = FALSE
+  map(
+    read_csv,
+    col_names = c("subj", "block", "trial", "keypress", "rt", "ori", "stim"),
+    show_col_types = FALSE
   ) |>
   list_rbind(names_to = "file") |>
   mutate(
@@ -67,20 +74,17 @@ write_csv(raw, here("exp_1", "data", "raw_data_exp_1.csv"))
 
 # stimulus coding for familiar stimuli
 fstim <- list.files(
-  path       = here("exp_1", "data", "raw"),
-  pattern    = "^S.*\\.csv$",
+  path = here("exp_1", "data", "raw"),
+  pattern = "^S.*\\.csv$",
   full.names = TRUE,
-  recursive  = TRUE
+  recursive = TRUE
 ) |>
-  set_names(\(x) str_extract(basename(x), "(?<=^S)\\d+")) |>  # keep as character
-  map(read_csv,
-      col_names = FALSE,
-      show_col_types = FALSE
-  ) |>
+  set_names(\(x) str_extract(basename(x), "(?<=^S)\\d+")) |> # keep as character
+  map(read_csv, col_names = FALSE, show_col_types = FALSE) |>
   map(unlist) |>
   enframe(name = "pid", value = "fstim") |>
   unnest(fstim) |>
-  mutate(pid = as.integer(pid))           # convert to integer here instead
+  mutate(pid = as.integer(pid)) # convert to integer here instead
 
 write_csv(fstim, here("exp_1", "data", "fam_stim_exp_1.csv"))
 ```
@@ -93,7 +97,7 @@ write_csv(fstim, here("exp_1", "data", "fam_stim_exp_1.csv"))
 fstim <- read_csv(here("exp_1", "data", "fam_stim_exp_1.csv"))
 head(fstim)
 
-raw   <- read_csv(here("exp_1", "data", "raw_data_exp_1.csv"))
+raw <- read_csv(here("exp_1", "data", "raw_data_exp_1.csv"))
 head(raw)
 ```
 
@@ -117,15 +121,19 @@ data <- raw |>
   ) |>
   group_by(pid) |>
   mutate(
-    fam  = if_else(stim %in% fstim_lookup$fstim[fstim_lookup$pid == first(pid)], 1L, 0L),
+    fam = if_else(
+      stim %in% fstim_lookup$fstim[fstim_lookup$pid == first(pid)],
+      1L,
+      0L
+    ),
     cond = if_else(fam == 1, "Learned", "Novel"),
     cond = factor(cond, levels = c("Learned", "Novel")),
-    acc  = case_when(
+    acc = case_when(
       cond == "Learned" & keypress == "q" ~ 1L,
-      cond == "Novel"   & keypress == "p" ~ 1L,
-      TRUE                                ~ 0L
+      cond == "Novel" & keypress == "p" ~ 1L,
+      TRUE ~ 0L
     )
-  ) |> 
+  ) |>
   ungroup()
 
 #head(data)
@@ -151,7 +159,7 @@ data |>
   summarise(
     perc_excluded = mean(is.na(rt) | rt > 2.5) * 100,
     .groups = "drop"
-    ) |>
+  ) |>
   arrange(desc(perc_excluded))
 ```
 
@@ -178,8 +186,8 @@ data <- data |>
     !pid %in% exclude_rt,
     !pid %in% exclude_acc,
     !is.na(rt),
-    rt <= 2.5,  # preregistered deadline
-    rt >= 0.2   # preregistered lower bound
+    rt <= 2.5, # preregistered deadline
+    rt >= 0.2 # preregistered lower bound
   )
 ```
 
@@ -193,9 +201,9 @@ rt_pid <- data |>
   group_by(pid, block, cond) |>
   summarise(
     mean = mean(rt),
-    sd   = sd(rt),
-    n    = n(),
-    sem  = sd / sqrt(n),
+    sd = sd(rt),
+    n = n(),
+    sem = sd / sqrt(n),
     .groups = "drop"
   )
 
@@ -203,9 +211,9 @@ rt_group <- data |>
   group_by(cond) |>
   summarise(
     mean = mean(rt),
-    sd   = sd(rt),
-    n    = length(unique(pid)),
-    sem  = sd / sqrt(n),
+    sd = sd(rt),
+    n = length(unique(pid)),
+    sem = sd / sqrt(n),
     .groups = "drop"
   )
 
@@ -213,8 +221,8 @@ rt_group <- data |>
 acc_pid <- data |>
   group_by(pid, block, cond) |>
   summarise(
-    sum  = sum(acc),
-    n    = n(),
+    sum = sum(acc),
+    n = n(),
     perc = sum / n * 100,
     .groups = "drop"
   )
@@ -223,9 +231,9 @@ acc_group <- acc_pid |>
   group_by(cond) |>
   summarise(
     mean_perc = mean(perc),
-    sd        = sd(perc),
-    n         = n(),
-    sem       = sd / sqrt(n),
+    sd = sd(perc),
+    n = n(),
+    sem = sd / sqrt(n),
     .groups = "drop"
   )
 ```
@@ -239,47 +247,54 @@ p_rt <- ggplot(rt_group, aes(x = cond, y = mean, fill = cond, colour = cond)) +
   geom_col() +
   geom_errorbar(
     aes(ymin = mean - sem, ymax = mean + sem),
-    colour = "black", width = 0.2
+    colour = "black",
+    width = 0.2
   ) +
   geom_point(
-    data     = rt_pid |> group_by(pid, cond) |> summarise(mean = mean(mean), .groups = "drop"),
-    aes(y    = mean),
-    colour   = "black",
-    alpha    = 0.7,
+    data = rt_pid |>
+      group_by(pid, cond) |>
+      summarise(mean = mean(mean), .groups = "drop"),
+    aes(y = mean),
+    colour = "black",
+    alpha = 0.7,
     position = pd2
   ) +
-  scale_fill_manual(values   = myColors_1) +
+  scale_fill_manual(values = myColors_1) +
   scale_colour_manual(values = myColors_1) +
   coord_cartesian(ylim = c(0, 2)) +
   labs(x = "Condition", y = "Mean RT [s]")
 
 p_rt
-
 ```
 
 ```{r}
 #| label: plot-acc-bar
 
-p_acc <- ggplot(acc_group, aes(x = cond, y = mean_perc, fill = cond, colour = cond)) +
+p_acc <- ggplot(
+  acc_group,
+  aes(x = cond, y = mean_perc, fill = cond, colour = cond)
+) +
   geom_col() +
   geom_errorbar(
     aes(ymin = mean_perc - sem, ymax = mean_perc + sem),
-    colour = "black", width = 0.2
+    colour = "black",
+    width = 0.2
   ) +
   geom_point(
-    data     = acc_pid |> group_by(pid, cond) |> summarise(mean_perc = mean(perc), .groups = "drop"),
-    aes(y    = mean_perc),
-    colour   = "black",
-    alpha    = 0.7,
+    data = acc_pid |>
+      group_by(pid, cond) |>
+      summarise(mean_perc = mean(perc), .groups = "drop"),
+    aes(y = mean_perc),
+    colour = "black",
+    alpha = 0.7,
     position = pd2
   ) +
-  scale_fill_manual(values   = myColors_1) +
+  scale_fill_manual(values = myColors_1) +
   scale_colour_manual(values = myColors_1) +
   coord_cartesian(ylim = c(0, 100)) +
   labs(x = "Condition", y = "Accuracy [%]")
 
 p_acc
-
 ```
 
 ```{r}
@@ -287,12 +302,11 @@ p_acc
 
 p_rt_density <- ggplot(data, aes(x = rt, fill = cond, colour = cond)) +
   geom_density(alpha = 0.7) +
-  scale_fill_manual(values   = myColors_1) +
+  scale_fill_manual(values = myColors_1) +
   scale_colour_manual(values = myColors_1) +
   labs(x = "RT [s]")
 
 p_rt_density
-
 ```
 
 ```{r}
@@ -307,24 +321,7 @@ if (!dir.exists(here("exp_1", "figures"))) {
 ggsave(here("exp_1", "figures", "rt_acc.jpeg"), width = 8, height = 6)
 ```
 
-# 6. Demographics 
-
-```{r}
-#| label: demographics
-
-demo_exp1 <- read_csv(here("exp_1", "data", "demo_exp_1.csv")) |>
-  mutate(
-    Date_of_birth   = lubridate::my(Date_of_birth),
-    Date_of_testing = lubridate::dmy(`Date of testing`),
-    age = floor(interval(Date_of_birth, Date_of_testing) / years(1)),
-    gender          = if_else(Gender == "F", "Female", "Male"),
-    pid             = row_number()
-  ) |>
-  filter(Index != "1.1-RF-01") |>
-  select(pid, age, gender)
-```
-
-# 7. Save
+# 6. Save
 
 ```{r}
 #| label: save
@@ -334,19 +331,16 @@ write_csv(data, here("exp_1", "data", "data_exp_1.csv"))
 
 # save exclusion counts as a small csv
 exclusions <- tibble(
-  started         = 31L,
-  withdrew        = 0L,
-  completed       = 31L,
-  exclude_rt      = 1L,
-  exclude_acc     = 0L,
-  over_95         = NA_integer_,
-  under_55        = NA_integer_,
+  started = 31L,
+  withdrew = 0L,
+  completed = 31L,
+  exclude_rt = 1L,
+  exclude_acc = 0L,
+  over_95 = NA_integer_,
+  under_55 = NA_integer_,
   exclude_ratings = NA_integer_,
-  final_n         = n_distinct(data$pid)
+  final_n = n_distinct(data$pid)
 )
 write_csv(exclusions, here("exp_1", "data", "exclusions_exp_1.csv"))
-
-# save cleaned demographics as a small csv
-write_csv(demo_exp1, here("exp_1", "data", "demo_exp_1_clean.csv"))
 ```
 
