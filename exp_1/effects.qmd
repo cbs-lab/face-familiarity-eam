@@ -39,15 +39,19 @@ myColors_1 <- c("novel" = safe_pal[1], "learned" = safe_pal[2])
 
 if (Sys.getenv("OSF_PAT") != "") osfr::osf_auth(Sys.getenv("OSF_PAT"))
 
-# download if missing
-if (!file.exists(here("exp_1", "models", "LBA_exp1.rds"))) {
-  osfr::osf_retrieve_node("65bt2") |>
-    osfr::osf_ls_files() |>
-    dplyr::filter(name == "exp_1") |>
-    osfr::osf_ls_files() |>
-    osfr::osf_ls_files() |>
+exp1_models <- osfr::osf_retrieve_node("65bt2") |>
+  osfr::osf_ls_files() |>
+  dplyr::filter(name == "exp_1") |>
+  osfr::osf_ls_files() |>
+  osfr::osf_ls_files()
+
+local_dir <- here("exp_1", "models")
+if (!dir.exists(local_dir)) dir.create(local_dir, recursive = TRUE)
+
+if (!file.exists(here(local_dir, "LBA_exp1.rds"))) {
+  exp1_models |>
     dplyr::filter(name == "LBA_exp1.rds") |>
-    osfr::osf_download(path = here("exp_1", "models"), conflicts = "overwrite")
+    osfr::osf_download(path = local_dir, conflicts = "overwrite")
 }
 
 LBA_exp1 <- readRDS("exp_1/models/LBA_exp1.rds")

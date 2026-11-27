@@ -1205,3 +1205,174 @@ Coverage: Falls steeply below the diagonal from early on, with a 50% credible in
 Coverage diff: A large and consistent negative offset of 25-40% across most interval widths, larger than any other parameter. The ribbon is tight, confirming this is a reliable and substantial finding.
 
 Taken together: The threshold parameter shows the most pronounced miscalibration of any parameter in the model. Like the drift rates, the location recovery is good — the prior vs posterior overlap is actually the cleanest of all parameters — but the uncertainty quantification is severely miscalibrated. The model produces posteriors that are far too narrow for the threshold, meaning it expresses considerably more certainty about the group-level threshold than the data actually support. The pattern of a large spike at near-zero ranks, combined with good location recovery, is consistent with a model that finds a plausible point estimate for the threshold but systematically underestimates the uncertainty around it. This likely reflects the well-known partial confound between threshold and drift rate in the LBA — when both are estimated jointly in a hierarchical model, the posterior geometry creates overconfident posteriors for both parameters simultaneously, which is consistent with the similar pattern observed across all drift rate and threshold parameters in this analysis.
+
+## Individual-participant parameter recovery
+```{r}
+#load data
+raw <- read_csv(here("exp_1", "data", "data_exp_1.csv"))
+head(raw)
+glimpse(raw)
+```
+
+wrangle 
+
+```{r}
+data_emc <- raw |>
+  select(pid, cond, keypress, rt) |>
+  rename(subjects = pid, S = cond, R = keypress) |>
+  mutate(
+    subjects = factor(subjects),
+    S = factor(S,
+      levels = c("Novel", "Learned")
+    ),
+    R = if_else(R == "q", "Learned", "Novel"),
+    R = factor(R,
+      levels = c("Novel", "Learned")
+    )
+  ) |>
+  as.data.frame() ## in EMC, post predict needs a df and not a tibble..
+head(data_emc)
+glimpse(data_emc)
+
+matchfun <- function(d) d$S == d$lR
+```
+
+```{r}
+#| label: load-model
+
+if (Sys.getenv("OSF_PAT") != "") osfr::osf_auth(Sys.getenv("OSF_PAT"))
+
+exp1_models <- osfr::osf_retrieve_node("65bt2") |>
+  osfr::osf_ls_files() |>
+  dplyr::filter(name == "exp_1") |>
+  osfr::osf_ls_files() |>
+  osfr::osf_ls_files()
+
+local_dir <- here("exp_1", "models")
+if (!dir.exists(local_dir)) dir.create(local_dir, recursive = TRUE)
+
+if (!file.exists(here(local_dir, "LBA_exp1.rds"))) {
+  exp1_models |>
+    dplyr::filter(name == "LBA_exp1.rds") |>
+    osfr::osf_download(path = local_dir, conflicts = "overwrite")
+}
+
+LBA_exp1 <- readRDS("exp_1/models/LBA_exp1.rds")
+```
+
+```{r}
+# Empirical fit and design (already exist)
+fit <- LBA_exp1
+design <- design(
+  data = data_emc,
+  model = LBA,
+  matchfun = matchfun,
+  formula = list(
+    v  ~ 0 + S:lM,
+    sv ~ 0 + lM,
+    B  ~ 0 + lR,
+    A  ~ 1,
+    t0 ~ 1
+  ),
+  constants = c(sv_lMFALSE = log(1))
+)
+# 1. Choose generating group-level values: posterior medians from the real fit
+ci <- credint(fit, selection = "mu")
+str(ci)                          # check the structure first
+
+mu_true <- ci[[1]][, "50%"]      # or ci$mu[, "50%"]
+mu_true
+sampled_pars(design)                                  # check names/order match
+
+# 2. Generate subject-level parameters around those means.
+#    Use realistic between-subject variability, e.g. the posterior Sigma (or a diagonal).
+
+
+
+n_subj  <- length(unique(data_emc$subjects))               # same N as your study
+sig_ci <- credint(fit, selection = "sigma2")
+sig2   <- sig_ci[[1]][, "50%"]   # vector of variances, one per parameter
+Sigma  <- diag(sig2)             # diagonal covariance matrix
+dimnames(Sigma) <- list(names(sig2), names(sig2))
+
+alpha_true <- make_random_effects(design, group_means = mu_true,
+                                  n_subj = n_subj, covariances = Sigma)
+
+# alpha_true: subjects x parameters matrix from make_random_effects()
+rownames(alpha_true) <- levels(data_emc$subjects)   # match subject IDs to the data
+
+sim_dat <- make_data(alpha_true, design, data = data_emc)
+
+p_vector <- c(
+  "v_SNovel:lMFALSE"   = 4, "v_SLearned:lMFALSE" = 4,
+  "v_SNovel:lMTRUE"    = 4, "v_SLearned:lMTRUE"  = 4,
+  sv_lMTRUE            = log(.5),
+  B_lRNovel            = log(2), B_lRLearned = log(2),
+  A                    = log(.5), t0 = log(.3)
+)
+
+mapped_pars(p_vector, x = design)
+```
+
+```{r}
+#| label: priors
+
+mu_mean <- c(
+  "v_SNovel:lMFALSE"   = 0, "v_SLearned:lMFALSE" = 0,
+  "v_SNovel:lMTRUE"    = 1, "v_SLearned:lMTRUE"  = 1,
+  sv_lMTRUE            = log(.5),
+  B_lRNovel            = log(1), B_lRLearned = log(1),
+  A                    = log(.5), t0 = log(.3)
+)
+
+mu_sd <- c(
+  "v_SNovel:lMFALSE"   = 2, "v_SLearned:lMFALSE" = 2,
+  "v_SNovel:lMTRUE"    = 2, "v_SLearned:lMTRUE"  = 2,
+  sv_lMTRUE            = .5,
+  B_lRNovel            = .5, B_lRLearned = .5,
+  A                    = .3, t0 = .3
+)
+
+prior_sim <- prior(
+  design,
+  type  = "standard",
+  pmean = mu_mean,
+  psd   = mu_sd
+)
+
+plot(x = prior_sim)
+```
+
+```{r}
+#Create LBA object
+LBA_sim <- make_emc(
+  sim_dat, 
+  design,
+  type = "standard", 
+  prior = prior_sim,
+  compress = TRUE
+)
+
+# 4. Fit the simulated sata
+LBA_sim <- fit(
+  LBA_sim,
+  cores_for_chains = 3,
+  cores_per_chain = 9,
+  iter            = 5000,
+  step_size       = 500,
+  verbose         = TRUE,
+  fileName        = here("exp_1", "models", "LBA_sim.RData")
+)
+
+
+#Load model if already fitted
+load(here("exp_1", "models", "LBA_sim.RData"))
+LBA_sim <- emc
+
+# 5. Compare estimates to the generating values
+recovery(LBA_sim, true_pars = alpha_true, selection = "alpha", stat = "coverage")  # subject level
+ggsave("exp_1/figures/exploratory/parameter_recovery.png")
+
+recovery(LBA_sim, true_pars = mu_true, selection = "mu", stat = "coverage")     # group level
+ggsave("exp_1/figures/exploratory/parameter_recovery_mu.png")
+```

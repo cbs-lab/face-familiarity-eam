@@ -1,5 +1,5 @@
 ---
-title: "effects - experiment 2"
+title: "effects - experiment 5"
 author: "Raph & Rich"
 date: "`r Sys.Date()`"
 output: html_document
@@ -8,7 +8,7 @@ editor_options:
 ---
 
 This file visualises posterior distributions for the preregistered LBA model
-for Experiment 2.
+for Experiment 5.
 
 ```{r}
 #| label: setup
@@ -42,18 +42,18 @@ myColors_1 <- c("Novel" = safe_pal[1], "Famous" = safe_pal[3])
 
 if (Sys.getenv("OSF_PAT") != "") osfr::osf_auth(Sys.getenv("OSF_PAT"))
 
-exp2_models <- osfr::osf_retrieve_node("65bt2") |>
+exp5_models <- osfr::osf_retrieve_node("65bt2") |>
   osfr::osf_ls_files() |>
-  dplyr::filter(name == "exp_2") |>
+  dplyr::filter(name == "exp_5") |>
   osfr::osf_ls_files() |>
   osfr::osf_ls_files()
 
-local_dir <- here("exp_2", "models")
+local_dir <- here("exp_5", "models")
 if (!dir.exists(local_dir)) dir.create(local_dir, recursive = TRUE)
 
-if (!file.exists(here(local_dir, "LBA_exp2.rds"))) {
-  exp2_models |>
-    dplyr::filter(name == "LBA_exp2.rds") |>
+if (!file.exists(here(local_dir, "LBA_exp5.rds"))) {
+  exp5_models |>
+    dplyr::filter(name == "LBA_exp5.rds") |>
     osfr::osf_download(path = local_dir, conflicts = "overwrite")
 }
 
