@@ -1369,10 +1369,36 @@ LBA_sim <- fit(
 load(here("exp_1", "models", "LBA_sim.RData"))
 LBA_sim <- emc
 
-# 5. Compare estimates to the generating values
-recovery(LBA_sim, true_pars = alpha_true, selection = "alpha", stat = "coverage")  # subject level
-ggsave("exp_1/figures/exploratory/parameter_recovery.png")
+# Copy of EMC2's recovery(), with a different drawing of the bottom-right label
+my_recovery <- EMC2:::recovery.emc
+env <- new.env(parent = asNamespace("EMC2"))
 
-recovery(LBA_sim, true_pars = mu_true, selection = "mu", stat = "coverage")     # group level
-ggsave("exp_1/figures/exploratory/parameter_recovery_mu.png")
+label_cex <- 1.5   # size of the r(pearson) and coverage labels
+
+env$legend <- function(x, legend, ...) {
+  if (identical(x, "bottomright")) {
+    usr <- par("usr")
+    text(usr[2] - 0.03 * diff(usr[1:2]),
+         usr[3] + 0.04 * diff(usr[3:4]),
+         labels = legend, adj = c(1, 0), cex = label_cex)
+  } else {
+    graphics::legend(x, legend, ..., cex = label_cex)
+  }
+}
+environment(my_recovery) <- env
+
+ragg::agg_png(here("manuscript", "figures", "parameter_recovery_subject.png"),
+              width = 12, height = 11, units = "in", res = 150)
+
+my_recovery(LBA_sim, alpha_true,
+            selection   = "alpha",
+            layout      = c(3, 3),
+            correlation = "pearson",
+            stat        = "coverage",
+            font.lab    = 2,     # bold axis titles
+            cex.lab     = 1.4,   # axis title size
+            cex.axis    = 1.2,   # tick label size
+            cex.main    = 1.5)   # panel title size
+
+dev.off()
 ```

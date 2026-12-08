@@ -31,7 +31,7 @@ affiliations:
     name: ETH Zürich
     department: Learning and Instruction Laboratory, Department of Humanities, Social and Political Sciences
 abstract: |
-  Recognising a familiar face is a fundamental social cognitive ability, yet the computational mechanisms that underlie this capacity remain poorly understood. Prior research has established that familiarity affects face recognition performance, but has relied primarily on manifest measures — accuracy and response time — that cannot distinguish between qualitatively different sources of performance change. Here, we used evidence accumulation modelling across a series of experiments to ask not merely whether familiarity affects face recognition, but how — specifically, which latent computational processes are modulated. Experiments 1 and 2 examined visual familiarity (briefly learned faces versus novel faces) and Experiments 3, 4 and 5 examined person knowledge (famous versus novel faces). Fitting linear ballistic accumulator models to recognition data revealed a consistent computational signature across experiments: novel faces produced substantially higher drift rates than familiar faces, accompanied by a smaller but reliable increase in response caution. The dominance of the drift rate effect localises familiarity's primary influence to the quality of evidence accumulation — how cleanly the perceptual system extracts decision-relevant information — rather than to response bias. We interpret thes findings as reflecting a novelty pop-out effect combined with unstable memory traces for familiar faces. These findings demonstrate that computational modelling reveals dissociable mechanisms underlying face recognition that are invisible to manifest measures alone, and provide a foundation for understanding how familiarity shapes the decision processes that support social perception.
+  Recognising a familiar face is a fundamental social cognitive ability, yet the computational mechanisms that underlie it remain poorly understood. Prior research has established that familiarity affects face recognition performance, but has relied mainly on manifest measures — accuracy and response time — that cannot distinguish between qualitatively different sources of performance change. Here, we used evidence accumulation modelling across four experiments to ask not only whether familiarity affects face recognition, but how. Experiments 1 and 2 examined visual familiarity (briefly learned versus novel faces), and Experiments 3 and 4 examined person knowledge (famous versus novel faces). Linear ballistic accumulator models revealed a consistent signature across experiments: the advantage of correct over error drift rates was larger for novel than for familiar faces, and more evidence was required before a face was judged novel. Decomposing the drift rates showed that this novelty advantage did not reflect better discrimination of novel faces. Instead, familiar faces produced more total evidence than novel faces, and the advantage was carried by a component favouring the "novel" response irrespective of the face presented. Discriminability did not differ between visual familiarity and person knowledge, whereas the drift and threshold biases, which favoured opposite responses, were approximately twice as large with famous faces. Because these two biases could not be fully separated, and familiarity was confounded with study status, we interpret them as a combined decision-level contribution rather than a change in perceptual signal quality. These findings show that computational modelling reveals dissociable components of face recognition that are invisible to manifest measures alone, and they clarify the design requirements for locating where familiarity shapes recognition decisions.
 keywords: [face perception, memory, familiarity, person knowledge, decision models, evidence accumulation modelling]
 wordcount: true
 date: last-modified
@@ -79,7 +79,7 @@ editor:
     wrap: sentence
 knitr:
   opts_chunk:
-    dev: "ragg_png"
+    dev: svglite
 ---
 
 ```{r}
@@ -95,7 +95,7 @@ pkgs <- c(
   "tidybayes",
   "tinytable",
   "osfr",
-  "ragg"
+  "svglite"
 )
 vapply(
   pkgs,
@@ -119,16 +119,20 @@ theme_set(
 ## plot settings ##
 ## Plot colors
 safe_pal <- paletteer_d("rcartocolor::Safe", 4)
+dark_pal <- paletteer_d("RColorBrewer::Dark2", 2)
 
 myColors_3 <- c(
   "novel" = safe_pal[1],
   "learned" = safe_pal[2],
   "famous" = safe_pal[3]
 )
-
+myColors_4 <- c(
+  "TRUE" = dark_pal[1],
+  "FALSE" = dark_pal[2])
 # Subsets for single-experiment plots if still needed
 myColors_1 <- myColors_3[c("novel", "learned")]
 myColors_2 <- myColors_3[c("novel", "famous")]
+
 
 ## Set the amount of dodge in figures
 pd <- position_dodge(0.7)
@@ -155,23 +159,16 @@ The core system is dedicated to structural coding of facial features.
 In contrast, the extended system is involved in more elaborate processes, such as those related to person knowledge [@duchaineRevisedNeuralFramework2015; @gobbiniNeuralSystemsRecognition2007; @haxbyDistributedHumanNeural2000; @ishaiLetsFaceIt2008; @kanwisher111FunctionalArchitecture2011].
 By mediating the retrieval of identity-specific information from memory, the extended system is able to support the recognition of faces for which prior person knowledge information has been stored [@idagobbiniSocialEmotionalAttachment2004; @leibenluftMothersNeuralActivation2004].
 
-Given the importance of knowing who it is you are interacting with, the study of familiarity has been a key aspect of the face perception research [@youngAreWeFace2018].
-Largely using manifest measures, such as response time and accuracy, research consistently shows that familiar faces, especially those imbued with person knowledge, facilitate a range of face recognition processes compared to previously unseen individuals or visually familiar faces [@ramonFamiliarityMattersReview2018; @youngAreWeFace2018].
-It has been argued that person knowledge involves a qualitatively different and deeper level of processing than visual familiarity [@schwartzIndependentContributionPerceptual2019], which facilitates the accurate discrimination of familiar from unfamiliar faces [@akanHaventSeenYou2023; @schwartzRolesPerceptualConceptual2016; @akanHaventSeenYou2023; @birdEffectsPreexperimentalKnowledge2011; @klatzkyRecognizingFamiliarUnfamiliar1984; @schwaningerRoleFeaturalConfigural2002].
+Given the importance of knowing who one is interacting with, familiarity has long been a central topic in face perception research [@youngAreWeFace2018]. Studies using manifest measures, such as response times and accuracy, consistently show that familiar faces, especially those linked to person knowledge, are processed more efficiently than unfamiliar or only visually familiar faces [@ramonFamiliarityMattersReview2018; @youngAreWeFace2018]. It has also been argued that person knowledge involves a qualitatively different and deeper level of processing than visual exposure alone [@schwartzIndependentContributionPerceptual2019]. Previous studies have used two broad designs to examine these effects. The first varies the type or amount of familiarisation given to studied identities and then compares recognition across conditions [@longmoreLearningFacesPhotographs2008; @murphyExemplarVarianceSupports2015; @schwartzRolesPerceptualConceptual2016; @schwartzIndependentContributionPerceptual2019]. These designs show that different types and levels of familiarity change recognition performance. However, familiarity is manipulated only for studied identities, so they cannot separate effects on discriminability (the ability to tell studied from unstudied faces) from effects on response bias (the general tendency to respond "old"). The second design includes familiar identities among both studied and unstudied items. These identities may be famous, personally known, or familiarised in the laboratory before the critical study phase [@akanHaventSeenYou2023; @birdEffectsPreexperimentalKnowledge2011; @dobbinsDistinctivenessRecognitionMirror2005; @ellisIdentificationFamiliarUnfamiliar1979; @klatzkyRecognizingFamiliarUnfamiliar1984; @unalPriorFamiliarityEnhances2025]. Because familiar faces appear as both targets and lures, this approach can assess the effects of familiarity on discriminability and response bias separately. It shows that the two need not change together: prior familiarity can increase the sense that a face is "old" even when it was not studied. Even so, both approaches rest on accuracy-based measures, which say little about how these effects unfold over the course of a recognition decision.
 
 Although manifest (observed) measures of performance have formed the bedrock of research findings on face perception, there have been many calls in recent years to embrace more computational approaches in social and cognitive neuroscience research [@charpentierApplicationComputationalModels2018; @cheongComputationalModelsSocial2017; @forstmannIntroductionModelBasedCognitive2024a; @hackelComputationalNeuroscienceApproaches2018; @lockwoodComputationalModellingSocial2021; @parker2024; @phillipsStateModellingFace2025].
 One benefit of adopting computational approaches is that relationships between parts of a system can be more explicitly specified [@hintzmanWhyAreFormal1991; @yarkoniGeneralizabilityCrisis2022], which aids the development of theory [@muthukrishnaProblemTheory2019; @oberauerAddressingTheoryCrisis2019; @proulxStatisticalRitualTheory2021].
 A second benefit is that latent (unobserved) parameters can be estimated, which can give rise to different interpretations of the cognitive processes involved in task performance [@ratcliffEffectsAgingReaction2001].
-And at present, there is almost no understanding of the computational processes that support face recognition processes when familiarity is based on visual exposure compared to stored person knowledge [@phillipsStateModellingFace2025].
+However, almost nothing is known about how evidence accumulates over time during recognition decisions involving faces that are familiar through visual exposure versus stored person knowledge [@phillipsStateModellingFace2025].
+A computational approach could therefore clarify what underlies the familiarity effects on discriminability and response bias described above.
 
 Evidence accumulation models (EAM) are one approach to investigate the computational processes that are involved in speeded decision tasks (for a review, see @ratcliffDiffusionDecisionModel2016).
 While a variety of different evidence accumulation models exists, they all share a similar set of assumptions: that evidence for each response option accumulates at different rates until one response option crosses a threshold and a response is triggered (see @fig-LBA for an example of the linear ballistic accumulator (LBA) model; @brownSimplestCompleteModel2008).
-These models work by translating the distribution of response times for correct and incorrect responses into estimates of latent variables assumed to underlie the decision-making process [@tbl-lba; @brownSimplestCompleteModel2008; @donkinDrawingConclusionsChoice2011].
-These latent variables can then be mapped onto psychological constructs [@myersPracticalIntroductionUsing2022].
-For example, drift rate is the rate at which evidence in favor of a decision accumulates over time, reflecting the signal-to-noise ratio provided by the stimulus.
-Threshold represents the amount of accumulated evidence needed to trigger the decision, reflecting the response caution towards a specific response.
-The starting point is the amount of evidence towards a response before the accumulation of evidence begins, reflecting the *a priori* bias towards a response.
-Finally, the non-decision time is an estimation of the time taken to complete processes that are not involved in the decision time, such as stimulus encoding and motor responses.
 
 :::: {.place arguments="bottom, scope: \"parent\", float: true"}
 :::{#fig-LBA fig-cap = "Schematic of the linear ballistic accumulator (LBA) model"}
@@ -180,6 +177,19 @@ Finally, the non-decision time is an estimation of the time taken to complete pr
 
 *This diagram represents the accumulation process one trial of a perceptual decision task for the linear ballistic accumulator (LBA). Participants are required to chose between two options (Response 1 and Response 2). In a LBA model, there is a separated accumulation of evidence (v) for each response option. In this example, the correct response is Response 1. The accumulator on the left is the accumulator for the correct response (Response 1), and the green line in represents the rate at which the evidence accumulates in favor of that response option. The accumulator on the right is the accumulator for the incorrect response (Response 2), and the dash red line represents the rate at which the evidence accumulates in favor of this response option. Once the accumulated evidence crosses the threshold (b) of a response option, the corresponding response is chosen (in this case Response 1).* 
 ::::
+
+These models work by translating the distribution of response times for correct and incorrect responses into estimates of latent variables assumed to underlie the decision-making process [@tbl-lba; @brownSimplestCompleteModel2008; @donkinDrawingConclusionsChoice2011].
+These latent variables can then be mapped onto psychological constructs [@myersPracticalIntroductionUsing2022].
+For example, drift rate is the rate at which evidence in favor of a decision accumulates over time, reflecting the signal-to-noise ratio provided by the stimulus.
+Threshold represents the amount of accumulated evidence needed to trigger the decision, reflecting the response caution towards a specific response.
+The starting point is the amount of evidence towards a response before the accumulation of evidence begins, reflecting the *a priori* bias towards a response.
+Finally, the non-decision time is an estimation of the time taken to complete processes that are not involved in the decision time, such as stimulus encoding and motor responses.
+This decomposition can be used to examine the familiarity effects on discriminability and response bias described above.
+These effects have mostly been measured with accuracy-based signal detection measures, which summarise the outcome of a decision but not how it unfolds over time.
+A familiarity-related gain in discriminability could reflect a higher rate, or quality, of evidence accumulation (drift rate).
+A shift in response tendencies could reflect either a change in how much evidence is needed for a particular response (threshold) or a bias in how the evidence itself is evaluated, expressed as differences in drift rate between responses [@whiteDecomposingBiasDifferent2014].
+These accounts can produce similar accuracy but different response time distributions.
+They can therefore only be told apart by modelling choices and response times together.
 
 ```{r}
 #| label: lba-params
@@ -214,15 +224,16 @@ lba_params |>
 ```
 
 In the present study, we used evidence accumulation modelling to ask new questions regarding the computational processes that support the recognition of familiar versus unfamiliar individuals.
-More specifically, we address how different types of familiarity (visual feature familiarity versus visual feature familiarity plus person knowledge) impact the threshold (response caution) and drift rate (signal-to-noise ratio) parameters.
+More specifically, we asked whether the recognition advantage for familiar faces, and for faces associated with person knowledge in particular, reflects changes in drift rate (signal-to-noise ratio), threshold (response caution), or both.
 Based on prior work in experimental psychology [@parker2024; @ratcliffDiffusionDecisionModel2016], we chose to primarily focus on threshold and drift rate as our primary parameters of interest because we could easily and intuitively see how performance advantages could emerge based on familiarity.
 For instance, based on conventional use of EAMs [@myersPracticalIntroductionUsing2022], increases in signal-to-noise ratio and/or reductions in response caution could be interpreted as the task setting becoming easier.
 
 We, therefore, hypothesised that either drift rate and/or threshold would be affected by the face familiarity manipulation.
 However, given the general lack of prior evidence accumulation modelling in face recognition research, we were unsure *a priori* of the direction of the effects.
-For instance, we considered it plausible that novel compared to familiar stimuli could provide a benefit in some instances, by virtue of a pop-out or novelty detector [@glanzerMirrorEffectRecognition1985; @kormi-nouriNoveltyEffectSupport2005; @schomakerNoveltyEnhancesVisual2012; @tulvingNoveltyAssessmentBrain1995].
-Likewise, we also considered it plausible that familiar compared to novel stimuli could providing a benefit based on the many advantages reported for recognising personally familiar or famous individuals [@ramonFamiliarityMattersReview2018; @youngAreWeFace2018].
-Nonetheless, across a series of experiments, we used manipulations of familiarity that either only targeted the operation of core system only or the core and extended system of face perception (@tbl-exp), so that we could further understand the computational processes that underpin different types of familiar face recognition.
+For instance, we considered it plausible that novel compared to familiar stimuli could provide a benefit in some instances, by virtue of a pop-out or novelty detector [@tulvingNoveltyAssessmentBrain1995].
+Likewise, we also considered it plausible that familiar compared to novel stimuli could provide a benefit based on the many advantages reported for recognising personally familiar or famous individuals [@ramonFamiliarityMattersReview2018; @youngAreWeFace2018].
+Nonetheless, across a series of experiments, we used manipulations of familiarity that either only targeted the operation of the core system or the core and extended systems of face perception (@tbl-exp), so that we could further understand the computational processes that underpin different types of familiar face recognition.
+Because familiarity was manipulated only for learned identities, these designs can test how different types of familiarisation affect drift rate and threshold, but they cannot fully separate the effects of prior familiarity from those of study status, a point we return to in the Discussion.
 
 ```{r}
 #| label: exp-details
@@ -232,9 +243,8 @@ exp_details <- tribble(
   ~Exp , ~Setting     , ~'Familiarity type'         , ~'Face comparision'          , ~'Face system'    ,
   "1"  , "laboratory" , "visual"                    , "visual exposure vs unknown" , "core"            ,
   "2"  , "online"     , "visual"                    , "visual exposure vs unknown" , "core"            ,
-  "3"  , "laboratory" , "visual & person knowledge" , "famous vs unknown"          , "core & extended" ,
-  "4"  , "online"     , "visual & person knowledge" , "famous vs unknown"          , "core & extended" ,
-  "5"  , "online"     , "visual & person knowledge" , "famous vs unknown"          , "core & extended" ,
+  "3"  , "online"     , "visual & person knowledge" , "famous vs unknown"          , "core & extended" ,
+  "4"  , "online"     , "visual & person knowledge" , "famous vs unknown"          , "core & extended" 
 )
 ```
 
@@ -250,7 +260,7 @@ exp_details |>
 ## Pre-registration and open science
 
 We report how we determined our sample size, all data exclusions (if any), all manipulations, and all measures [@simonsConstraintsGeneralityCOG2017].
-For each experiment, the research question, hypotheses, experimental design, planned analysis, and exclusion criteria were preregistered ((Experiment 1: <https://osf.io/azyvu/overview>); (Experiment 2: <https://osf.io/tu2eh/overview>); (Experiment 3: <https://osf.io/ut78f/overview>); (Experiment 4 <https://osf.io/vj2aq/overview>) and (Experiment 5 <https://osf.io/6tqxw/overview>).
+For each experiment, the research question, hypotheses, experimental design, planned analysis, and exclusion criteria were preregistered ((Experiment 1: <https://osf.io/azyvu/overview>); (Experiment 2: <https://osf.io/tu2eh/overview>); (Experiment 3 <https://osf.io/vj2aq/overview>) and (Experiment 4 <https://osf.io/6tqxw/overview>).
 The raw data and analysis code are available on GitHub (<https://github.com/cbs-lab/face-familiarity-eam>).
 
 ```{r}
@@ -258,22 +268,19 @@ The raw data and analysis code are available on GitHub (<https://github.com/cbs-
 #| include: false
 data_exp1 <- read_csv(here("exp_1", "data", "data_exp_1.csv"))
 data_exp2 <- read_csv(here("exp_2", "data", "data_exp_2.csv"))
-data_exp3 <- read_csv(here("exp_3", "data", "data_exp_3.csv"))
-data_exp4 <- read_csv(here("exp_4", "data", "data_exp_4.csv"))
-data_exp5 <- read_csv(here("exp_5", "data", "data_exp_5.csv"))
+data_exp3 <- read_csv(here("exp_4", "data", "data_exp_4.csv"))
+data_exp4 <- read_csv(here("exp_5", "data", "data_exp_5.csv"))
 
 excl_exp1 <- read_csv(here("exp_1", "data", "exclusions_exp_1.csv"))
 excl_exp2 <- read_csv(here("exp_2", "data", "exclusions_exp_2.csv"))
-excl_exp3 <- read_csv(here("exp_3", "data", "exclusions_exp_3.csv"))
-excl_exp4 <- read_csv(here("exp_4", "data", "exclusions_exp_4.csv"))
-excl_exp5 <- read_csv(here("exp_5", "data", "exclusions_exp_5.csv"))
+excl_exp3 <- read_csv(here("exp_4", "data", "exclusions_exp_4.csv"))
+excl_exp4 <- read_csv(here("exp_5", "data", "exclusions_exp_5.csv"))
 
 
 list_participant_analysis_1 <- data_exp1 |> distinct(pid) |> pull(pid)
 list_participant_analysis_2 <- data_exp2 |> distinct(pid) |> pull(pid)
-list_participant_analysis_3 <- data_exp3 |> distinct(pid) |> pull(pid)
+list_participant_analysis_3 <- data_exp3|> distinct(pid) |> pull(pid)
 list_participant_analysis_4 <- data_exp4 |> distinct(pid) |> pull(pid)
-list_participant_analysis_5 <- data_exp5 |> distinct(pid) |> pull(pid)
 ```
 
 ```{r}
@@ -281,17 +288,74 @@ list_participant_analysis_5 <- data_exp5 |> distinct(pid) |> pull(pid)
 #| include: false
 demo_exp1 <- read_csv(here("exp_1", "data", "demo_exp_1_clean.csv"))
 demo_exp2 <- read_csv(here("exp_2", "data", "demo_exp_2_clean.csv"))
-demo_exp3 <- read_csv(here("exp_3", "data", "demo_exp_3_clean.csv"))
-demo_exp4 <- read_csv(here("exp_4", "data", "demo_exp_4_clean.csv"))
-demo_exp5 <- read_csv(here("exp_5", "data", "demo_exp_5_clean.csv"))
+demo_exp3 <- read_csv(here("exp_4", "data", "demo_exp_4_clean.csv"))
+demo_exp4 <- read_csv(here("exp_5", "data", "demo_exp_5_clean.csv"))
 
 
 # Exp 1 inline text scalar
-rt_exp_1 <- read_csv(here("exp_1", "data", "raw_data_exp_1.csv"))
-perc_rt_1 <- rt_exp_1 |>
-  filter(pid != "1") |>
-  summarise(perc = round(mean(rt > 2, na.rm = TRUE) * 100, 3)) |>
-  pull(perc)
+rt_exp_1 <- read_csv(here("exp_1", "data", "raw_data_exp_1.csv")) |>
+  filter(pid != "1")
+rt_exp_1_up = sum(is.na(rt_exp_1$rt)) + length(which(rt_exp_1$rt > 2.5)) 
+rt_exp_1_down = length(which(rt_exp_1$rt < 0.2))
+perc_rt_1 = round((rt_exp_1_up + rt_exp_1_down)/length(rt_exp_1$rt)*100, 2)
+perc_rt_1_up_bis = round(length(which(rt_exp_1$rt > 2))/length(rt_exp_1$rt)*100, 2)
+
+
+# Exp 2 inline text scalar
+rt_exp_2 <- read_csv(here("exp_2", "data", "wrangle_data_exp_2.csv"))|>
+  filter(pid != "009",
+         pid != "017",
+         pid != "025",
+         pid != "035",
+         pid != "032")
+rt_exp_2_up = sum(is.na(rt_exp_2$rt)) + length(which(rt_exp_2$rt > 2.0)) 
+rt_exp_2_down = length(which(rt_exp_2$rt < 0.2))
+perc_rt_2 = round((rt_exp_2_up + rt_exp_2_down)/length(rt_exp_2$rt)*100, 2)
+  
+
+# Exp 3 inline text scalar
+rt_exp_3 <- read_csv(here("exp_4", "data", "wrangle_data_exp_4.csv")) |>
+  filter(pid != "002",
+         pid != "003",
+         pid != "004",
+         pid != "005",
+         pid != "009",
+         pid != "010",
+         pid != "013",
+         pid != "019",
+         pid != "024",
+         pid != "025",
+         pid != "031",
+         pid != "032",
+         pid != "041",
+         pid != "042",
+         pid != "043",
+         pid != "046")
+rt_exp_3_up = sum(is.na(rt_exp_3$rt)) + length(which(rt_exp_3$rt > 1.1)) 
+rt_exp_3_down = length(which(rt_exp_3$rt < 0.2))
+perc_rt_3 = round((rt_exp_3_up + rt_exp_3_down)/length(rt_exp_3$rt)*100, 2)
+
+
+# Exp 4 inline text scalar
+rt_exp_4 <- read_csv(here("exp_5", "data", "wrangle_data_exp_5.csv")) |>
+  filter(pid != "002",
+         pid != "010",
+         pid != "015",
+         pid != "020",
+         pid != "021",
+         pid != "023",
+         pid != "025",
+         pid != "026",
+         pid != "029",
+         pid != "036",
+         pid != "037",
+         pid != "039",
+         pid != "041",
+         pid != "044",
+         pid != "045")
+rt_exp_4_up = sum(is.na(rt_exp_4$rt)) + length(which(rt_exp_4$rt > 1.1)) 
+rt_exp_4_down = length(which(rt_exp_4$rt < 0.2))
+perc_rt_4 = round((rt_exp_4_up + rt_exp_4_down)/length(rt_exp_4$rt)*100, 2)
 ```
 
 ```{r}
@@ -334,7 +398,7 @@ participant_summary <- bind_rows(
   ),
   tibble(
     Experiment = "Experiment 3",
-    Setting = "Lab",
+    Setting = "Online",
     Completed = excl_exp3$completed,
     `RT exclusions` = excl_exp3$exclude_rt,
     `Accuracy exclusions` = excl_exp3$exclude_acc,
@@ -343,7 +407,7 @@ participant_summary <- bind_rows(
     Female = sum(demo_exp3$gender == "Female"),
     Male = sum(demo_exp3$gender == "Male"),
     `Mean age (SD)` = paste0(
-      round(mean(demo_exp3$age), 1),
+      round(mean(demo_exp4$age), 1),
       " (",
       round(sd(demo_exp3$age), 1),
       ")"
@@ -365,23 +429,6 @@ participant_summary <- bind_rows(
       round(sd(demo_exp4$age), 1),
       ")"
     )
-  ),
-  tibble(
-    Experiment = "Experiment 5",
-    Setting = "Online",
-    Completed = excl_exp5$completed,
-    `RT exclusions` = excl_exp5$exclude_rt,
-    `Accuracy exclusions` = excl_exp5$exclude_acc,
-    `Familiarity exclusions` = as.character(excl_exp4$exclude_ratings),
-    `Final n` = excl_exp5$final_n,
-    Female = sum(demo_exp5$gender == "Female"),
-    Male = sum(demo_exp5$gender == "Male"),
-    `Mean age (SD)` = paste0(
-      round(mean(demo_exp5$age), 1),
-      " (",
-      round(sd(demo_exp5$age), 1),
-      ")"
-    )
   )
 )
 
@@ -390,7 +437,6 @@ exp1_row <- participant_summary |> filter(Experiment == "Experiment 1")
 exp2_row <- participant_summary |> filter(Experiment == "Experiment 2")
 exp3_row <- participant_summary |> filter(Experiment == "Experiment 3")
 exp4_row <- participant_summary |> filter(Experiment == "Experiment 4")
-exp5_row <- participant_summary |> filter(Experiment == "Experiment 5")
 
 
 # Exp 1
@@ -428,8 +474,6 @@ completed_exp3 <- as.integer(exp3_row$Completed)
 exclude_rt_exp3 <- as.integer(exp3_row$`RT exclusions`)
 exclude_acc_exp3 <- as.integer(exp3_row$`Accuracy exclusions`)
 exclude_ratings_exp3 <- as.integer(exp3_row$`Familiarity exclusions`)
-over_95_exp3 <- as.integer(excl_exp3$over_95)
-under_55_exp3 <- as.integer(excl_exp3$under_55)
 final_n_exp3 <- as.integer(exp3_row$`Final n`)
 male_exp3 <- as.integer(exp3_row$Male)
 female_exp3 <- as.integer(exp3_row$Female)
@@ -446,6 +490,8 @@ completed_exp4 <- as.integer(exp4_row$Completed)
 exclude_rt_exp4 <- as.integer(exp4_row$`RT exclusions`)
 exclude_acc_exp4 <- as.integer(exp4_row$`Accuracy exclusions`)
 exclude_ratings_exp4 <- as.integer(exp4_row$`Familiarity exclusions`)
+over_95_exp4 <- as.integer(excl_exp4$over_95)
+under_55_exp4 <- as.integer(excl_exp4$under_55)
 final_n_exp4 <- as.integer(exp4_row$`Final n`)
 male_exp4 <- as.integer(exp4_row$Male)
 female_exp4 <- as.integer(exp4_row$Female)
@@ -456,24 +502,6 @@ sd_age_exp4 <- as.numeric(str_extract(
 ))
 min_age_exp4 <- min(demo_exp4$age)
 max_age_exp4 <- max(demo_exp4$age)
-
-# Exp 5
-completed_exp5 <- as.integer(exp5_row$Completed)
-exclude_rt_exp5 <- as.integer(exp5_row$`RT exclusions`)
-exclude_acc_exp5 <- as.integer(exp5_row$`Accuracy exclusions`)
-exclude_ratings_exp5 <- as.integer(exp5_row$`Familiarity exclusions`)
-over_95_exp5 <- as.integer(excl_exp5$over_95)
-under_55_exp5 <- as.integer(excl_exp5$under_55)
-final_n_exp5 <- as.integer(exp5_row$`Final n`)
-male_exp5 <- as.integer(exp5_row$Male)
-female_exp5 <- as.integer(exp5_row$Female)
-mean_age_exp5 <- as.numeric(str_extract(exp5_row$`Mean age (SD)`, "^[0-9.]+"))
-sd_age_exp5 <- as.numeric(str_extract(
-  exp5_row$`Mean age (SD)`,
-  "(?<=\\().*(?=\\))"
-))
-min_age_exp5 <- min(demo_exp5$age)
-max_age_exp5 <- max(demo_exp5$age)
 ```
 
 ## Experiment 1
@@ -506,6 +534,29 @@ participant_summary |>
   style_tt(fontsize = 0.85)
 ```
 
+@tbl-rt-details reports the number of trials kept for each experiment after exclusion as well as the percentage of excluded trials.
+```{r}
+#| label: pre-tbl-rt-details
+#| include: FALSE
+rt_details <- tribble(
+  ~Exp , ~'Total number of trials'     , ~'RT exclusion criteria'         , ~'Number of trials after exclusion'          , ~'% of excluded trials'    ,
+  "1"  , length(rt_exp_1$rt)              , "< 0.2 or > 2.5"                 , length(data_exp1$rt)                          , perc_rt_1                  ,
+  "2"  , length(rt_exp_2$rt)              , "< 0.2 or > 2"                   , length(data_exp2$rt)                          , perc_rt_2                  ,
+  "3"  , length(rt_exp_3$rt)              , "< 0.2 or > 1.1"                 , length(data_exp3$rt)                          , perc_rt_3                  ,
+  "4"  , length(rt_exp_4$rt)              , "< 0.2 or > 1.1"                 , length(data_exp4$rt)                          , perc_rt_4
+) |>
+  tt(
+    notes = "Total number of trials = number of trials after the exclusion of participants based on accuracy performance"
+  )
+```
+
+```{r}
+#| label: tbl-rt-details
+#| tbl-cap: "Trials excluded based on response times criteria"
+#| include: true
+rt_details
+```
+
 ### Stimuli
 
 The stimuli consisted of images selected from two different data sets of face images: the Face Research Lab London Set [@debruinefacelab2017] and the Color FERET Database (<https://www.nist.gov/itl/products-and-services/color-feret-database>).
@@ -533,11 +584,11 @@ After some familiarization trials, a gray-scale image of a person's face was pre
 Participants were asked to press the "q" key if the face belonged to the last seen identity or the "p" key if it was not.
 The faces seen during the familiarization were considered the "Learned" faces within-subject condition.
 
-In the recognition part, participants completed three blocks of 90 recognition trials.
+In the recognition part, participants completed three blocks of 60 recognition trials (180 recognition trials in total).
 Each block was separated from another by a short break.
 Half of the trials were learned identities trials and the other half were new, previously unseen identities trials.
 In each trial, a gray-scale image of a face was shown on the screen.
-Participants were asked to choose if they had previously seen this face in the familiarization part or not.
+Participants were asked to choose if they recognise the presented face or not.
 If they recognised the face, they should press the "q" key and if they did not recognise the face, then they should press the "p" key.
 Participants were asked to respond as quickly and accurately as possible.
 It is important to note that participants never saw two pictures of the same learned identity in the same block and never saw the same picture (3/4 left view, frontal view, or 3/4 right view) of a learned identity during the entire recognition part.
@@ -587,54 +638,61 @@ The access to the task was only granted if participants accepted the terms of th
 Regarding the experimental procedure, it was almost identical to the one used in Experiment 1 (Method and Materials, Experiment 1, Procedure).
 A response time window was added in the recognition part of the experiment.
 Instead of removing trials with a response time higher than 2.5 seconds after data collection, we decided to implement a response time window of 2 seconds for each recognition trial.
-In Experiment 1, `r perc_rt_1`% of the trials were longer than 2 seconds.
+In Experiment 1, `r perc_rt_1_up_bis`% of the trials were longer than 2 seconds.
 We expected participants to quickly get accustomed to the response time limit and that the average percentage of missed trials will be similar or lower than in Experiment 1.
 Response time \[s\] and accuracy were collected after each recognition trial.
 
-## Experiment 3
+## Experiment 3 and Experiment 4
+
+Experiment 3 and Experiment were both completed online. Experiment 4 is a replication of Experiment 3. The reason behind this replication is that we preregistered another experiment but could not apply an LBA model to the response times data of this experiment since there was a problem in the code (see Supplementary Materials for the details of this experiment). We decided to run Experiment 3 again online (Experiment 4) in order to have two experiments testing visual familiarity (Experiment 1 and 2) and two experiments testing person knowledge (Experiment 3 and 4). 
 
 ### Participants
 
-All participant were recruited using either an online recruiting platform (<https://marktplatz.uzhalumni.ch>) or via a mailing list dedicated to students from the Department of Psychology of the University of Zurich.
-`r completed_exp3` healthy participants completed Experiment 3.
-We deviated from our preregistration in one way.
-Since this experiment was conducted to investigate how highly familiar faces affect the computational processes of face recognition, we had to remove `r exclude_ratings_exp3` more participants who did not show a level of familiarity high enough with the presented faces in the first part of the experiment.
-This scenario did not occur during the pilot experiments we conducted and thus was not part of our preregistration.
+All participant were recruited on the Prolific platform (<https://www.prolific.com>) using the same criteria as Experiment 2.
 
-Based on our preregistered criteria, a further participant was excluded from further data analysisdue to an overall recognition accuracy larger than 95%.
+For Experiment 3, `r completed_exp3` participants completed the experiment.
+Following our preregistered exclusion criterion, `r exclude_ratings_exp3` did not show a sufficiently high level of familiarity with the famous faces.
+In addition, `r exclude_rt_exp3` participant was excluded because the percentage of missed trials was higher than 25% and `r exclude_acc_exp3` were removed because the overall accuracy was lower than 55% or higher than 95%.
 In the end, the data of `r final_n_exp3` participants (`r male_exp3` men and `r female_exp3` women) were retained for further analysis and LBA modeling.
-Ages ranged from `r min_age_exp3` to `r max_age_exp3` years old ($M_{age} =$ `r mean_age_exp3`, $SD_{age} =$ `r sd_age_exp3`).
-All participants reported normal or corrected-to-normal vision and received payment (25 CHF) for participating in the experiment.
+Ages ranged from `r min_age_exp3` to `r max_age_exp3` ($M_{age} =$ `r mean_age_exp3`, $SD_{age} =$ `r sd_age_exp3`).
+Following Prolific payment principles, each participant received 9£ for the completion of the study.
+
+`r completed_exp4` participants completed Experiment 4.
+`r exclude_ratings_exp4` did not show a sufficiently high level of familiarity with the famous faces and `r exclude_acc_exp4` were removed because the overall accuracy was lower than 55% or higher than 95%.
+In the end, the data of `r final_n_exp4` participants (`r male_exp4` men and `r female_exp4` women) were retained for further analysis and LBA modeling.
+Ages ranged from `r min_age_exp4` to `r max_age_exp4` ($M_{age} =$ `r mean_age_exp4`, $SD_{age} =$ `r sd_age_exp4`).
+Following Prolific payment principles, each participant received 9£ for the completion of the study.
 
 ### Stimuli
-
-Two types of pictures were used for this experiment to create our within-subject stimuli conditions.
-Images used for the "Novel" condition were the same pictures used in Experiment 1: the data set of face images contained 378 images since only the set of three gray scaled face images for each of the 126 identities was used for this experiment.
-Pictures depicting celebrities ("Famous" condition) were taken from the internet.
-For each of the 60 preselected celebrities, 3 pictures depicting them from a similar angle to the "Novel" faces were chosen (3/4 left view, frontal view and 3/4 right vie).
-Moreover, 60 more pictures (one for each of the celebrities) was only used for the first part of the experiment.
-All of the "Famous" images processing was realized using the GNU Image Manipulation Program (@GIMP).
-Background was removed from the picture and replace by the same background used in the "Novel" images.
-The same gray scale filter used for the "Novel" faces was applied to the celebrities images used during the recognition part.
-In total, the data set of face images used in this experiment contained 618 images: 1 set of three gray scaled face images for each of the 126 novel identities, 1 set of three gray scaled face images for each of the 60 famous identities and 60 images of celebrities used in the first part of the experiment.
-Furthermore, a gray mask was added on top of each pictures ("Novel" faces and "Learned" faces) during the recognition part.
+For the "Famous" condition, faces were all taken from <https:://commons.wikimedia.org>.
+For each of the famous identities (30 men, 30 women), four pictures were selected: one for the rating part of the experiment and three were used in the recognition part.
+For the "Novel" condition, 103 face images were taken from the "10K US Adult Faces Database" [@bainbridgeIntrinsicMemorabilityFace2013]. These pictures depict face in a natural environment, similar to the picture selected for the "Famous" condition.
+To avoid recognition based on low visual features, we decided to not standardize the brightness and luminosity angle of the entire picture dataset for both "Novel" and "Famous" faces.
+The original viewing point, luminosity angle, brightness and background of the picture were not manipulated.
+The rationale behind this decision was to avoid adding modifications to the original image that might facilitate the categorization between the stimuli conditions.
+The only low level visual feature that we standardized across all the images was the resolution.
+After cropping, every images was down sampled to a 250 pixels (px) height, a height similar to the original height of the images from "10K US Adult Faces Database", and grayscaled.
+Furthermore, a gray mask was added on top of each pictures ("Novel" faces and "Famous" faces) during the recognition part.
 Each mask was composed of 10 grey rectangles which position differs in function of the face orientation (See @fig-mask-exp3 for an example of the mask in question).
-The addition of a grey mask on top the face images decreased the overall accuracy of the recognition part during pilot work to a percentage of correct answer suited for the application of evidence-accumulation modeling.
+The addition of a grey mask on top the face images decreased the overall accuracy of the recognition part during pilot work (for both "Novel" and "Famous" faces) to a percentage of correct responses suited for the application of evidence-accumulation modeling.
 
 :::: {.place arguments="bottom, scope: \"parent\", float: true"}
 :::{#fig-mask-exp3 fig-cap = "Non-masked and masked images"}
 ![](figures/Mask_exp3.png)
 :::
-
-*a) Images showing faces used in Experiment 1 and 2 for the three different face orientation (3/4 left, frontal view, 3/4 right) b) Same faces with the gray mask added on top of the images. These images were used in the recognition part of Experiment 3. Each mask is composed of 10 gray rectangles which position was adapted in function of the face orientation.These faces were used in the "novel" condition of Experiment 3.* 
+*a) Images showing faces used in Experiment 3 and 4 for the three different face orientation (3/4 left, frontal view, 3/4 right) b) Same faces with the gray mask added on top of the images. These images were used in the recognition part of Experiment 3 and 4. Each mask is composed of 10 gray rectangles which position was adapted in function of the face orientation. The mask was added on both "Famous" faces images and "Novel" faces images. * 
 ::::
+
 
 ### Material
 
-Stimuli were presented on the screen of a MacBook Pro (Apple M2 Pro, macOS 14 Sonoma).
-The experiment was run on Psychopy Coder (version: 2022.5, @peircePsychoPy2ExperimentsBehavior2019) and the code used for the experimental procedure is available on OSF (<https://osf.io/ut78f/overview>).
+As Experiment 2, since this was an online data collection protocol, participants were asked to complete the study using a desktop computer.
 
 ### Procedure
+The online procedure was the same as the one described for Experiment 2: on Prolific, participants who wished to take part in the experiment read the study information and selected an URL link to the Pavlovia platform.
+After selecting the URL link, a Pavlovia webpage opened to the inform consent of the study.
+Participants chose if they wanted to complete this study or not after reading the inform consent.
+The access to the task was only granted if participants accepted the terms of the inform consent.
 
 The experimental task was divided into two distinct parts: a rating part and a recognition part (@fig-proc-exp3).
 During the rating part, participants were presented pictures of 60 celebrities.
@@ -642,82 +700,21 @@ They were asked to rate these celebrities on two different features: how familia
 After the two rating scales, participants were asked to choose the correct name of the same identity from four different naming options.
 From the 60 celebrities faces presented during the rating part, the 30 celebrities with the highest familiarity (with a minimum of 7 out of 10) and whose names were correctly assigned were for the "Famous" faces condition of the recognition part.
 Thus, the set of "Famous" faces used in the recognition part was individualized for each participant.
-In the recognition part, participants completed three blocks of 90 recognition trials.
+In the recognition part, participants completed three blocks of 60 recognition trials.
 Each block was separated from another by a short break.
 Half of the trials were famous identities trials and the other half were new, previously unseen identities trials.
 At each trial, a gray scale image of a face was shown on the screen.
-Participants were asked to choose if they recognize the face (and not the picture) seen this face in the familiarization part or not.
-If they did, the should press the "q" key and if they did not, the "p" key.
-Based on pilot work, task difficulty was increased by adding a response time window of 0.9 second during each recognition trial.
-Response time \[s\] and accuracy were collected after each trial.
+Participants were asked to choose if they recognize the face presented on the screen or not. The verbatim instructions were: "A series of human faces will be presented to you and you will have to decide if you recognize them or not. If you recognize the face, press the "q" key. If you do not recognize the face, press the "p" key". Participants were asked to respond as quickly and accurately as possible.
+Based on pilot work, the overall task difficulty was adjusted by adding a response time window of 1.1 second for each recognition trial. Participant were aware of this time response limit before the recognition part of the experiment and completed five practice recognition trials before the start of the recognition part to get accustomed to the response times limit. 
+Response time \[s\] and accuracy were collected after each recognition trial. 
 
 :::: {.place arguments="bottom, scope: \"parent\", float: true"}
 :::{#fig-proc-exp3 fig-cap = "Experimental procedure of Experiment 3"}
 ![](figures/Experimental_procedure_exp3.png)
 :::
-
 *The experimental procedure was divided into two parts: a rating part and a recognition part. a) In the rating part, participants were asked to rate famous faces on two distinct features using rating scales (0-10): their familiarity (low to high) and the emotional valence (negative to positive). After the two rating scales, they had to chose the correct name of the celebrities from four different naming options.(Disclaimer: the picture used here was not used in the actual rating part of the experiment. Its purpose here is to demonstrate what participants had to realize in the first part of the experiment. Image attribution: Philip Romano, CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0>, via Wikimedia Commons, <https://commons.wikimedia.org/wiki/File:ChrisEvans2023.jpg>) b) In each trial of the recognition part, participants had to decided if they recognize the face shown on the screen. If they did, they had to press the "q" key and if the did not, the "p" key. They completed three blocks of 60 trials (half of them were famous faces, half were novel faces).* 
 ::::
 
-### Issues with response times collection
-
-During data analysis, we observed that the distribution of the response times for Experiment 3 looked did not look positively skewed (right skewed).
-After investigation of the code used to run the experiment, we noticed that there was a coding error, which resulted in this abnormal response times distribution.
-We decided to not run further data analysis (LBA model) for this experiment because evidence-accumulation models expect the response times distribution to be right skewed.
-Instead, we decided to replicate Experiment 4, in which the same face familiarity levels (novel vs famous) were manipulated.
-
-## Experiment 4 and Experiment 5
-
-### Participants
-
-All participant were recruited on the Prolific platform (<https://www.prolific.com>) using the same criteria as Experiment 2.
-
-For Experiment 4, `r completed_exp4` participants completed the experiment.
-Following our preregistered exclusion criterion, `r exclude_ratings_exp4` did not show a sufficiently high level of familiarity with the famous faces.
-In addition, `r exclude_rt_exp4` participant was excluded because the percentage of missed trials was higher than 25% and `r exclude_acc_exp4` were removed because the overall accuracy was lower than 55% or higher than 95%.
-In the end, the data of `r final_n_exp4` participants (`r male_exp4` men and `r female_exp4` women) were retained for further analysis and LBA modeling.
-Ages ranged from `r min_age_exp4` to `r max_age_exp4` ($M_{age} =$ `r mean_age_exp4`, $SD_{age} =$ `r sd_age_exp4`).
-Following Prolific payment principles, each participant received 9£ for the completion of the study.
-
-`r completed_exp5` participants completed Experiment 5.
-`r exclude_ratings_exp5` did not show a sufficiently high level of familiarity with the famous faces and `r exclude_acc_exp5` were removed because the overall accuracy was lower than 55% or higher than 95%.
-In the end, the data of `r final_n_exp5` participants (`r male_exp5` men and `r female_exp5` women) were retained for further analysis and LBA modeling.
-Ages ranged from `r min_age_exp5` to `r max_age_exp5` ($M_{age} =$ `r mean_age_exp5`, $SD_{age} =$ `r sd_age_exp5`).
-Following Prolific payment principles, each participant received 9£ for the completion of the study.
-
-### Stimuli
-
-Initially, we planned to use the exact same stimuli as the one used in Experiment 3.
-However, during the pilot, it was noticed that the "Famous" faces and the "Novel" faces contained differences in low visual features such as brightness, luminosity angle and the resolution of the picture.
-These differences might have aided the categorization between "famous" and "novel" stimuli and affected the estimation of our parameters of interest.
-To avoid that decisions are based on visual features and not on familiarity, we changed the face pictures data set for both conditions in Experiment 4 and Experiment 5.
-
-For the "Famous" condition, faces were all taken from <https:://commons.wikimedia.org>.
-For each of the famous identities (30 men, 30 women), four pictures were selected: one for the rating part of the experiment and three were used in the recognition part.
-The list of the attributions as well as the URL links to all the pictures can be found on OSF (<https://osf.io/65bt2/overview>).
-For the "Novel" condition, face images were taken from the "10K US Adult Faces Database" [@bainbridgeIntrinsicMemorabilityFace2013].
-These pictures depict faces in a natural environment, similar to the selected images of the celebrities.
-103 faces were selected from this database and used in the recognition part of the experiment.
-
-To avoid recognition based on low visual features, we decided to not standardize the brightness and luminosity angle of the entire picture dataset for both novel and famous faces.
-The original viewing point, luminosity angle, brightness and background of the picture were not manipulated.
-The rationale behind this decision was to avoid adding modifications to the original image that might facilitate the categorization between the stimuli conditions.
-The only low level visual feature that we standardized across all the images was the resolution.
-After cropping, every images was down sampled to a 250 pixels (px) height, a height similar to the original height of the images from "10K US Adult Faces Database", and grayscaled.
-
-### Material
-
-As Experiment 2, since this was an online data collection protocol, participants were asked to complete the study using a desktop computer.
-
-### Procedure
-
-The online procedure was the same as the one described for Experiment 2: on Prolific, participants who wished to take part in the experiment read the study information and selected an URL link to the Pavlovia platform.
-After selecting the URL link, a Pavlovia webpage opened to the inform consent of the study.
-Participants chose if they wanted to complete this study or not after reading the inform consent.
-The access to the task was only granted if participants accepted the terms of the inform consent.
-
-The experimental procedure was similar to the one used for Experiment 3 (see Method and Materials, Experiment 3, Procedure): participants first underwent a rating part which preceded the recognition part.
-The only modification added to the recognition part was the increase of the response time window from 0.9s to 1.1s.
 
 ## Evidence accumulation modeling
 
@@ -726,13 +723,13 @@ The only modification added to the recognition part was the increase of the resp
 A hierarchical LBA model was fit to the data with model specifications outlined in our preregistrations (@tbl-model-formula).
 LBA models have one accumulator for each response option, with potentially different parameter values.
 In our design, that meant that for Experiment 1 and 2, there was one accumulator for the "Learned" response and another for the "Novel" response.
-For Experiment 4 and 5, there was one accumulator for the "Famous" response and another for the "Novel" response.
+For Experiment 3 and 4, there was one accumulator for the "Famous" response and another for the "Novel" response.
 More specifically, for Experiment 1 and 2, threshold was allowed to vary by participants' response (Learned/Novel) whereas mean drift rate was allowed to vary by the stimulus condition (Learned/Novel) and the match between the accumulator and the stimulus (TRUE/FALSE).
 If the stimulus was "Learned", then the accumulator for the "Learned" response would be TRUE, whereas the accumulator for the "Novel" response would be FALSE.
 The difference between the TRUE and FALSE accumulator represents the quality of the information processing about a decision [@lewandowskyComputationalModelingCognition2018].
 A greater difference between these accumulators means a greater quality of evidence accumulating towards that decision.
 
-For every model, threshold was allowed to vary by response (Novel/Learned for Experiment 1 and 2, Novel/Famous for Experiment 4 and 5).
+For every model, threshold was allowed to vary by response (Novel/Learned for Experiment 1 and 2, Novel/Famous for Experiment 3 and 4).
 The standard deviation for the true accumulator was allowed to vary by the match factor whereas the the standard deviation for the false accumulator was kept uniform to make the model identifiable [@donkinGettingMoreAccuracy2009].
 A single value for the start point (A) and non-decision time (t0) was estimated for our preregistered models but model estimations where these parameters were allowed to vary are described in supplementary materials.
 
@@ -757,7 +754,7 @@ lba_formula <- tribble(
 #| include: true
 lba_formula |>
   tt(
-    notes = "Condition = training condition (Learned vs. Novel or Famous vs. Novel); Response = key-press response (same vs. different); Accuracy = (true/correct vs false/incorrect); SD = standard deviation."
+    notes = "Condition = training condition (Learned vs. Novel or Famous vs. Novel); Response = key-press response (Learned vs. Novel or Famous vs. Novel); Accuracy = (true/correct vs false/incorrect); SD = standard deviation."
   )
 ```
 
@@ -780,8 +777,8 @@ Our inferences are based on the median and 95% quantile interval of the posterio
 
 # Results
 
-First, we show raw data plots and descriptive statistics when reaction time and accuracy are analyses separately.
-Second, results from the LBA modeling will be presented.
+First, we show raw data plots and descriptive statistics when reaction time and accuracy are analysed separately.
+Second, results from the LBA modeling will be presented, as well as the decomposition of drift rate and response bias.
 
 ## Raw data plots and descriptive statistics
 
@@ -811,13 +808,12 @@ read_exp <- function(path, exp_number, recode = NULL) {
 data_all <- bind_rows(
   read_exp("exp_1/data/data_exp_1.csv", 1),
   read_exp("exp_2/data/data_exp_2.csv", 2),
-  read_exp("exp_3/data/data_exp_3.csv", 3),
   read_exp(
     "exp_4/data/data_exp_4.csv",
-    4,
+    3,
     recode = c(familiar = "famous", novel = "novel")
   ),
-  read_exp("exp_5/data/data_exp_5.csv", 5)
+  read_exp("exp_5/data/data_exp_5.csv", 4)
 )
 
 head(data_all)
@@ -856,7 +852,6 @@ exp_conds <- tribble(
             2 , "learned" , 2 , "novel" ,
             3 , "famous"  , 3 , "novel" ,
             4 , "famous"  , 4 , "novel" ,
-            5 , "famous"  , 5 , "novel" ,
 )
 
 # Filter rt_all and acc_all to only relevant conditions per experiment
@@ -942,28 +937,6 @@ rt_density <- data_all |>
     aes(x = rt),
     inherit.aes = FALSE
   ) +
-  geom_text(
-    data = tibble(
-      experiment = 3,
-      x = 0.08,
-      y = 7,
-      label = "RT artefact\n (80ms bins)"
-    ),
-    aes(x = x, y = y, label = label),
-    inherit.aes = FALSE,
-    size = 2.5,
-    hjust = 0,
-    colour = "grey40",
-    lineheight = 0.9
-  ) +
-  geom_segment(
-    data = tibble(experiment = 3, x = 0.48, xend = 0.58, y = 6.7, yend = 5.5),
-    aes(x = x, xend = xend, y = y, yend = yend),
-    inherit.aes = FALSE,
-    colour = "grey40",
-    linewidth = 0.4,
-    arrow = arrow(length = unit(0.15, "cm"))
-  ) +
   scale_fill_manual(values = myColors_3) +
   scale_colour_manual(values = myColors_3) +
   scale_x_continuous(breaks = scales::breaks_pretty(n = 3)) +
@@ -979,7 +952,7 @@ rt_density <- data_all |>
     colour = "Condition"
   ) +
   theme(
-    legend.position = c(0.92, 0.8),
+    legend.position = c(0.12, 0.8),
     legend.text = element_text(size = 7),
     legend.title = element_text(size = 8)
   )
@@ -1153,14 +1126,14 @@ wrangle_lba <- function(model, exp_num, cond_label) {
 # Load models and wrangle
 LBA_exp1 <- readRDS(here("exp_1", "models", "LBA_exp1.rds"))
 LBA_exp2 <- readRDS(here("exp_2", "models", "LBA_exp2.rds"))
-LBA_exp4 <- readRDS(here("exp_4", "models", "LBA_exp4.rds"))
-LBA_exp5 <- readRDS(here("exp_5", "models", "LBA_exp5.rds"))
+LBA_exp3 <- readRDS(here("exp_4", "models", "LBA_exp4.rds"))
+LBA_exp4 <- readRDS(here("exp_5", "models", "LBA_exp5.rds"))
 
 theta_all <- bind_rows(
   wrangle_lba(LBA_exp1, 1, "Learned"),
   wrangle_lba(LBA_exp2, 2, "Learned"),
-  wrangle_lba(LBA_exp4, 4, "Famous"),
-  wrangle_lba(LBA_exp5, 5, "Famous")
+  wrangle_lba(LBA_exp3, 3, "Famous"),
+  wrangle_lba(LBA_exp4, 4, "Famous")
 )
 ```
 
@@ -1217,7 +1190,7 @@ drift_all <- theta_all |>
     accuracy = if_else(str_detect(param, "TRUE"), "true", "false"),
     condition = factor(condition, levels = c("novel", "learned", "famous")) |>
       droplevels(),
-    accuracy = factor(accuracy, levels = c("false", "true"))
+    accuracy = factor(accuracy, levels = c("false", "true")),
   )
 
 # TRUE - FALSE per condition
@@ -1302,18 +1275,46 @@ ggplot(thresh_diff_all, aes(x = diff, y = "")) +
 *Drift rate:* To quantify the contribution of face familiarity on the drift rate, we computed the difference between the TRUE and FALSE drift rate for each familiarity condition as our main dependent measure.
 To estimate the familiarity effect, we then subtracted the drift rate difference on learned trials from novel trials.
 Inspection of the posterior distribution shows that there is a novelty effect in drift rate difference in Experiment 1.
-The quality of the evidence accumulation was greater for Novel faces compared to Learned faces.
+Drift rate was greater for Novel faces compared to Learned faces.
 
 ```{r}
 #| label: fig-drift-all
 #| fig-cap: "Drift rate estimates across experiments"
 #| fig-subcap:
+#|   - "Drift rate (TRUE) and (FALSE) by condition"
 #|   - "Drift rate (TRUE - FALSE) by condition"
 #|   - "Drift rate contrast"
 #| layout-ncol: 2
 #| fig-height: 10
 #| fig-width: 7
-# Left panel: condition distributions
+drift_all <- drift_all %>%
+  mutate(
+    accuracy = factor(accuracy, levels = c("true", "false"),
+                      labels = c("TRUE", "FALSE"))
+  )
+
+# Left panel: TRUE and FALSE drift rates
+ggplot(
+  drift_all,
+  aes(x = value, y = fct_rev(condition), fill = accuracy)
+) +
+  stat_halfeye(alpha = 0.7) +
+  scale_fill_manual(values = myColors_4, name = "Accuracy") +
+  scale_y_discrete(drop = TRUE) +
+  facet_grid(
+    experiment ~ .,
+    labeller = labeller(experiment = ~ paste("Experiment", .x)),
+    scales = "free_y"
+  ) +
+  labs(x = "Drift rate", y = "Condition") +
+  theme(
+    text = element_text(size = 20, face = "bold"),
+    strip.text = element_text(size = 20, face = "bold"),
+    axis.text = element_text(size = 20, face = "bold"),
+    legend.position = "right"
+  )
+
+# Middle panel: condition distributions
 ggplot(
   drift_acc_diff_all,
   aes(x = diff, y = fct_rev(condition), fill = condition)
@@ -1474,8 +1475,8 @@ lba_table <- bind_rows(
 # find first row of each experiment group
 exp1_start <- which(lba_table$Experiment == "Experiment 1")[1]
 exp2_start <- which(lba_table$Experiment == "Experiment 2")[1]
+exp3_start <- which(lba_table$Experiment == "Experiment 3")[1]
 exp4_start <- which(lba_table$Experiment == "Experiment 4")[1]
-exp5_start <- which(lba_table$Experiment == "Experiment 5")[1]
 
 lba_table |>
   select(-Experiment) |>
@@ -1487,8 +1488,8 @@ lba_table |>
     i = list(
       "Experiment 1" = exp1_start,
       "Experiment 2" = exp2_start,
-      "Experiment 4" = exp4_start,
-      "Experiment 5" = exp5_start
+      "Experiment 3" = exp3_start,
+      "Experiment 4" = exp4_start
     )
   ) |>
   style_tt(fontsize = 0.85)
@@ -1547,84 +1548,286 @@ lba_table |>
 *Threshold:* Inspection of the posterior distribution shows that there is an effect of familiarity on the threshold parameter.
 
 *Drift rate:* Inspection of the posterior distribution shows that there is a similar familiarity effect in drift rate difference as in Experiment 1.
-The quality of the evidence accumulation was greater for Novel faces compared to Learned faces.
+Drift rate was greater for Novel faces compared to Learned faces.
 
 ### Experiment 3
-
-As explained in the Methods, due to a timing artefact in data collection (responses recorded in discrete 80ms bins), the RT distributions from Experiment 3 do not meet the continuity assumptions of the LBA and we do not report model parameter estimates for this experiment.
-
-### Experiment 4
 
 *Threshold:* Inspection of the posterior distribution shows that there is an effect of familiarity on the threshold parameter.
 Threshold was greater for Novel faces than for Famous faces.
 
 *Drift rate:* Inspection of the posterior distribution shows that there is a familiarity effect in drift rate difference, which mirrors the results from Experiment 1 and Experiment 2.
-The quality of the evidence accumulation was greater for Novel faces compared to Famous faces.
+Drift rate was greater for Novel faces compared to Famous faces.
 
-### Experiment 5
+### Experiment 4
 
-*Threshold:* Inspection of the posterior distribution shows that there is an effect of familiarity on the threshold parameter which mirrors the results from Experiment 4.
+*Threshold:* Inspection of the posterior distribution shows that there is an effect of familiarity on the threshold parameter which mirrors the results from Experiment 3.
 
-*Drift rate:* Inspection of the posterior distribution shows that there is a familiarity effect in drift rate difference, which mirrors the results from Experiment 1, Experiment 2 and Experiment 4.
-The quality of the evidence accumulation was greater for Novel faces compared to Famous faces.
+*Drift rate:* Inspection of the posterior distribution shows that there is a familiarity effect in drift rate difference, which mirrors the results from Experiment 1, Experiment 2 and Experiment 3.
+Drift rate was greater for Novel faces compared to Famous faces.
+
+
+## Decomposition of drift rates and response biases
+
+Because familiarity was confounded with study status in all four experiments (familiar faces always required a "familiar" response and novel faces a "novel" response), the drift rate contrast reported above can arise either from a difference in how well the two face types are discriminated or from a bias favouring one response.
+To characterise this further, we re-expressed the four drift rates of each experiment as orthogonal components.
+Denoting the drift rate for stimulus $s$ (N = novel, F = learned or famous) on accumulator $r$ (n = "novel", f = "familiar") as $v_{s,r}$:
+
+$$\text{Discriminability} = \tfrac{1}{2}\left[(v_{N,n} - v_{N,f}) + (v_{F,f} - v_{F,n})\right]$$
+$$\text{Drift bias} = \tfrac{1}{2}\left[(v_{N,n} + v_{F,n}) - (v_{N,f} + v_{F,f})\right]$$
+$$\text{Stimulus effect} = \tfrac{1}{2}\left[(v_{N,n} + v_{N,f}) - (v_{F,f} + v_{F,n})\right]$$
+
+Discriminability is the average advantage of the matching over the mismatching accumulator, drift bias is the advantage of the novel accumulator irrespective of the face presented (positive values favour "Novel"), and the stimulus effect is the difference in total drift between novel and familiar trials (positive values indicate more total evidence on novel trials).
+The drift rate contrast reported in the previous section is equal to twice the drift bias.
+We also computed a threshold bias as the difference between the thresholds of the novel and familiar accumulators (positive values indicate that more evidence was required for a "Novel" response).
+Because familiarity and study status were confounded, drift bias is formally equivalent to an asymmetry in discriminability between novel and familiar faces, and this decomposition should therefore be read as descriptive.
+
+```{r}
+#| label: wrangle-decomposition
+#| include: false
+# ── Decompose drift rates (group-level draws) ────────────────────────────────
+decomp_all <- theta_all |>
+  filter(str_starts(param, "v_S") | str_starts(param, "B_lR")) |>
+  mutate(param = str_replace(param, "Famous", "Learned")) |> # one label scheme
+  pivot_wider(
+    id_cols = c(experiment, .draw),
+    names_from = param,
+    values_from = value
+  ) |>
+  rename(
+    v_NN = v_SNovel_lMTRUE,   # novel face,   "novel" accumulator (correct)
+    v_NF = v_SNovel_lMFALSE,  # novel face,   "familiar" accumulator (error)
+    v_LF = v_SLearned_lMTRUE, # familiar face, "familiar" accumulator (correct)
+    v_LN = v_SLearned_lMFALSE # familiar face, "novel" accumulator (error)
+  ) |>
+  mutate(
+    discriminability = ((v_NN - v_NF) + (v_LF - v_LN)) / 2,
+    drift_bias = ((v_NN + v_LN) - (v_NF + v_LF)) / 2,
+    stimulus_effect = ((v_NN + v_NF) - (v_LF + v_LN)) / 2,
+    threshold_bias = B_lRNovel - B_lRLearned,
+    mean_v = (v_NN + v_NF + v_LF + v_LN) / 4,
+    mean_B = (B_lRNovel + B_lRLearned) / 2,
+    rel_drift_bias = drift_bias / mean_v,
+    rel_threshold_bias = threshold_bias / mean_B
+  )
+
+comp_labels <- c(
+  discriminability = "Discriminability",
+  drift_bias = "Drift bias",
+  stimulus_effect = "Stimulus effect",
+  threshold_bias = "Threshold bias"
+)
+
+decomp_long <- decomp_all |>
+  select(experiment, .draw, all_of(names(comp_labels))) |>
+  pivot_longer(
+    -c(experiment, .draw),
+    names_to = "component",
+    values_to = "value"
+  ) |>
+  mutate(
+    component = factor(
+      component,
+      levels = names(comp_labels),
+      labels = comp_labels
+    )
+  )
+
+decomp_q <- decomp_long |>
+  group_by(experiment, component) |>
+  median_qi(value) |>
+  ungroup()
+
+# ── Posterior correlations ───────────────────────────────────────────────────
+decomp_cor <- decomp_all |>
+  group_by(experiment) |>
+  summarise(
+    r_bias = cor(drift_bias, threshold_bias),
+    r_rel = cor(rel_drift_bias, rel_threshold_bias),
+    r_scale = cor(mean_v, mean_B),
+    r_disc_thresh = cor(discriminability, threshold_bias),
+    r_stim_thresh = cor(stimulus_effect, threshold_bias),
+    .groups = "drop"
+  )
+
+# ── Helpers for inline text ──────────────────────────────────────────────────
+apa_r <- function(x, digits = 2) {
+  sub("^(-?)0\\.", "\\1.", formatC(x, format = "f", digits = digits))
+}
+fmt_range <- function(x) paste0(apa_r(min(x)), "–", apa_r(max(x)))
+fmt_comp <- function(exp, comp) {
+  d <- decomp_q |>
+    filter(experiment == exp, component == comp_labels[[comp]])
+  sprintf("*Mdn* = %.2f, 95%% QI [%.2f, %.2f]", d$value, d$.lower, d$.upper)
+}
+```
+
+Discriminability was credibly positive in all four experiments (@tbl-decomp; @fig-decomp), but it did not differ systematically between experiments using visual familiarity (Experiment 1: `r fmt_comp(1, "discriminability")`; Experiment 2: `r fmt_comp(2, "discriminability")`) and person knowledge (Experiment 3: `r fmt_comp(3, "discriminability")`; Experiment 4: `r fmt_comp(4, "discriminability")`).
+The stimulus effect was negative in all four experiments, indicating that familiar faces produced more total evidence, summed over both accumulators, than novel faces.
+In contrast, drift bias was positive in all four experiments, indicating that the novel accumulator received more evidence irrespective of the face presented.
+The novelty advantage in drift rate reported above was therefore carried by the drift bias component, which was partly offset by the stimulus effect.
+Threshold bias was also positive, indicating that more evidence was required for a "novel" than for a "familiar" response, so that the two bias components favoured opposite responses.
+Both bias components were approximately twice as large in the experiments using famous faces (Experiments 3 and 4) as in those using learned faces (Experiments 1 and 2).
+
+```{r}
+#| label: fig-decomp
+#| fig-cap: "Posterior distributions of the drift rate components and threshold bias across experiments. Discriminability: average advantage of the matching over the mismatching accumulator. Drift bias: advantage of the novel accumulator irrespective of the face presented. Stimulus effect: difference in total drift between novel and familiar trials. Threshold bias: threshold of the novel minus the familiar accumulator. Points show posterior medians; thick and thin bars show 66% and 95% quantile intervals."
+#| fig-height: 10
+#| fig-width: 7
+comp_colours <- c(
+  "Discriminability" = "#0072B2",
+  "Drift bias" = "#D55E00",
+  "Stimulus effect" = "#009E73",
+  "Threshold bias" = "#CC79A7"
+)
+
+ggplot(decomp_long, aes(x = value, y = fct_rev(component), fill = component)) +
+  stat_halfeye(alpha = 0.8) +
+  geom_vline(xintercept = 0, linetype = "dashed", colour = "darkgrey") +
+  scale_fill_manual(values = comp_colours, guide = "none") +
+  facet_grid(
+    experiment ~ .,
+    labeller = labeller(experiment = ~ paste("Experiment", .x))
+  ) +
+  labs(x = "Posterior value", y = NULL) +
+  theme(
+    text = element_text(size = 10, face = "bold"),
+    strip.text = element_text(size = 10, face = "bold"),
+    axis.text = element_text(size = 7, face = "bold")
+  )
+```
+
+```{r}
+#| label: tbl-decomp
+#| tbl-cap: "Posterior medians and 95% quantile intervals of the drift rate components and threshold bias."
+decomp_q |>
+  mutate(
+    cell = sprintf("%.2f [%.2f, %.2f]", value, .lower, .upper),
+    experiment = paste("Experiment", experiment)
+  ) |>
+  select(Component = component, experiment, cell) |>
+  pivot_wider(names_from = experiment, values_from = cell) |>
+  tt(
+    notes = "Values are posterior medians [95% quantile intervals]. Positive drift and threshold bias values favour the novel accumulator and indicate a higher threshold for the novel response, respectively. Negative stimulus effects indicate more total drift on familiar than on novel trials."
+  ) |>
+  style_tt(fontsize = 0.85)
+```
+
+The two bias components were strongly correlated across posterior samples (*r* = `r fmt_range(decomp_cor$r_bias)`; @tbl-decomp-cor).
+Because mean drift rates and mean thresholds were also correlated (*r* = `r fmt_range(decomp_cor$r_scale)`), we recomputed the correlation after expressing each bias relative to the overall level of its parameter, which left it largely unchanged (*r* = `r fmt_range(decomp_cor$r_rel)`).
+In contrast, neither discriminability (*r* = `r fmt_range(decomp_cor$r_disc_thresh)`) nor the stimulus effect (*r* = `r fmt_range(decomp_cor$r_stim_thresh)`) was correlated with threshold bias.
+Thus, the model constrained the combined effect of the two biases on choice well, but not how it was divided between drift rate and threshold, whereas discriminability and the stimulus effect were estimated independently of the threshold difference.
+
+```{r}
+#| label: tbl-decomp-cor
+#| tbl-cap: "Posterior correlations between drift rate components and thresholds."
+decomp_cor |>
+  pivot_longer(-experiment, names_to = "pair", values_to = "r") |>
+  mutate(
+    pair = factor(
+      pair,
+      levels = c("r_bias", "r_rel", "r_scale", "r_disc_thresh", "r_stim_thresh"),
+      labels = c(
+        "Drift bias × threshold bias",
+        "Relative drift bias × relative threshold bias",
+        "Mean drift rate × mean threshold",
+        "Discriminability × threshold bias",
+        "Stimulus effect × threshold bias"
+      )
+    ),
+    r = apa_r(r),
+    experiment = paste("Experiment", experiment)
+  ) |>
+  pivot_wider(names_from = experiment, values_from = r) |>
+  rename(`Parameter pair` = pair) |>
+  tt(
+    notes = "Pearson correlations computed across group-level posterior samples within each experiment. Relative biases were obtained by dividing each bias by the mean of the corresponding parameter across accumulators."
+  ) |>
+  style_tt(fontsize = 0.85)
+```
 
 # General discussion
 
 We set out to understand not merely *that* familiarity affects face recognition, but *how* — specifically, which latent computational processes are modulated when a face is familiar versus novel.
-By fitting linear ballistic accumulator models to recognition data across a series of experiments, we show that familiarity primarily affects the quality of evidence accumulation, with a secondary and smaller effect on response caution.
-This computational signature — a novelty advantage in drift rate, accompanied by a modest novelty advantage in threshold — replicates across visual familiarity (Experiments 1 and 2), and visual familiarity and person knowledge (Experiment 4 and 5).
+By fitting linear ballistic accumulator models to recognition data across a series of experiments, we show that familiarity affects both drift rates and thresholds.
+This computational signature — higher drift rates for correct responses to novel faces, accompanied by a higher threshold for the novel response — replicated across visual familiarity (Experiments 1 and 2) and visual familiarity plus person knowledge (Experiments 3 and 4).
+Decomposing the drift rates further showed that this novelty advantage did not reflect better discriminability of novel faces in general, but a component favouring the novel response irrespective of the face presented, whereas familiar faces produced more total evidence than novel faces.
 These findings move beyond manifest measures of accuracy and response time to characterise the decision-level mechanisms that underpin familiar face recognition [@phillipsStateModellingFace2025].
 
 ## The impact of visual familiarity
 
 The most theoretically important finding is the combination of drift rate and threshold effects.
-Across Experiments 1 and 2, the novelty advantage in drift rate was substantially larger than the novelty advantage in threshold.
+Across Experiments 1 and 2, the novelty advantage in drift rate was substantially larger than the difference in threshold.
 This dissociation matters because the two parameters reflect qualitatively different aspects of the decision process.
 Drift rate indexes the quality of evidence accumulation — how cleanly and rapidly perceptual and cognitive systems extract decision-relevant information from a face.
 Threshold indexes how much accumulated evidence is required before a decision is triggered.
-The dominance of the drift rate effect localises familiarity's influence to the quality of signal from the image more so than as a function of response bias between novel and familiar key presses.
 
-Set within the Bruce and Young framework of face perception [@bruceUnderstandingFaceRecognition1986], visual familiarity modulates the quality of structural encoding and feature matching within the core face processing system [@bruceUnderstandingFaceRecognition1986; @gobbiniNeuralResponseVisual2006], thus generating a stronger perceptual signal that feeds into the decision process.
-One interpretation of the pattern of results obtained here could be that novel faces, by this account, provide a cleaner and less ambiguous perceptual signal than visually familiar faces — consistent with "pop-out" and attentional capture accounts [@johnstonAttentionCaptureNovel1990; @lev-ariEcologicalViewSelective2022; @lubowVisualSearchFunction1997].
-In contrast, visually familiar faces may generate noisier representations due to interference from accumulated but imperfectly consolidated memory traces [@rapcsakFaceRecognition2019].
+At least three accounts could explain the drift rate advantage for novel faces.
+The first is a perceptual account.
+Within the Bruce and Young framework [@bruceUnderstandingFaceRecognition1986], visual familiarity modulates structural encoding and feature matching within the core face processing system [@gobbiniNeuralResponseVisual2006].
+Novel faces may therefore provide a cleaner, less ambiguous signal of mismatch, consistent with a "pop-out" or novelty detection mechanism [@tulvingNoveltyAssessmentBrain1995; @kormi-nouriNoveltyEffectSupport2005].
+By contrast, recently learned faces may produce noisier evidence because of interference from accumulated but imperfectly consolidated memory traces [@rapcsakFaceRecognition2019].
+Consistent with this, passive visual exposure to unnamed faces can reduce, rather than improve, discriminability in old/new recognition, possibly because such faces lack the distinctive conceptual information that would help to identify where they were encountered [@akanHaventSeenYou2023].
+The second is a differentiation account.
+In differentiation models of recognition memory, well-encoded study items make non-studied items match memory less well, so that the evidence for rejecting a lure increases as learning becomes stronger [@shiffrinModelRecognitionMemory1997; @crissDifferentiationResponseBias2010].
+On this view, the novelty advantage in drift rate reflects how clearly novel faces mismatch the stored representations of the learned set, not a property of novel faces themselves.
+The third is a decision-level account.
+In evidence accumulation models, drift rates are defined relative to a drift criterion, the point that separates evidence favouring one response from evidence favouring the other [@ratcliffDiffusionDecisionModel2008].
+This criterion is partly under participants' control: in recognition memory, lure drift rates decrease when participants expect strong memories, even when memory strength is varied only at test [@starnsDiffusionModelDrift2012].
+A drift criterion that favours the novel response would raise the drift rate of the novel accumulator irrespective of the face presented [@whiteDecomposingBiasDifferent2014].
 
-The smaller but reliable threshold effect reflects a qualitatively different influence on performance.
-In a yes/no recognition task, participants must set separate response criteria for the "familiar" and "novel" responses, and the higher threshold for the novel response is consistent with a well-documented conservative rejection bias in recognition memory [@glanzerMirrorEffectRecognition1985; @stretchDifferenceStrengthbasedFrequencybased1998]: participants are more willing to endorse familiarity than to endorse novelty, requiring more evidence before committing to a rejection.
-Because the drift rate advantage is substantially larger, the net behavioural outcome remains a novel face advantage in speed and accuracy — the signal quality benefit outweighs the response caution cost.
+Because familiarity and study status were confounded in our design, these accounts cannot be formally distinguished.
+Nonetheless, decomposing the drift rates is informative.
+Familiar faces produced more, not less, total evidence than novel faces, which is difficult to reconcile with the idea that familiar faces simply generate a weaker or noisier signal.
+The novelty advantage in correct-response drift rates was instead carried by a component favouring the novel accumulator irrespective of the face presented, which was accompanied by a threshold difference favouring the familiar response.
+However, these two bias components were strongly correlated across posterior samples (r = .67–.91), and this correlation remained when both were expressed relative to the overall level of drift rates and thresholds (r = .60–.92), whereas neither discriminability nor the stimulus effect was correlated with the threshold difference (|r| < .06).
+This indicates that the model constrained the combined effect of the two biases on choice well, but not how it was divided between evidence evaluation and response caution.
+We therefore refrain from interpreting either bias component in isolation.
+The present data are compatible with a decision-level contribution to the novelty advantage, but a design that crosses familiarity with study status, and more trials per condition, would be needed to identify where such a bias arises.
+
+The threshold difference itself reflects a different influence on performance.
+In a yes/no recognition task, participants set separate response criteria for the "familiar" and "novel" responses.
+The higher threshold for the novel response indicates that participants required more evidence before committing to a rejection, that is, a bias towards endorsing familiarity [@stretchDifferenceStrengthbasedFrequencybased1998].
+Because the drift rate effect is substantially larger, the net behavioural outcome remains a novel face advantage in speed and accuracy.
 
 ## The impact of person knowledge
 
 Extending these findings to person knowledge is theoretically important because famous faces engage not only the core face processing system but also the extended system, which mediates retrieval of identity-specific person knowledge [@gobbiniNeuralSystemsRecognition2007; @duchaineRevisedNeuralFramework2015].
-Experiment 4 and 5 showed a pattern broadly consistent with Experiments 1 and 2: novel faces produced higher drift rates and slightly higher response caution than famous faces.
+Experiments 3 and 4 showed a pattern broadly consistent with Experiments 1 and 2: novel faces produced higher drift rates for correct responses and a higher threshold than famous faces, and famous faces produced more total evidence than novel faces.
 This raises the possibility that the computational signature of novelty generalises beyond visual familiarity to person knowledge contexts.
-Moreover, the effects were larger for drift rate and threshold compared to Experiments 1 and 2, which might suggest that the more stable memory traces for famous people based on the added person knowledge could exaggerate the novelty or "pop-out" effect.
+Notably, discriminability did not differ systematically between experiments using visual familiarity and person knowledge.
+What differed was the size of the bias components, which were approximately twice as large with famous faces.
+This pattern would be expected if person knowledge changes how familiarity evidence is evaluated rather than how well familiar and novel faces are discriminated, for instance because participants expect strong familiarity signals from famous faces and set their decision criteria accordingly [@starnsDiffusionModelDrift2012].
+However, the two bias components were least well separated in these experiments, so this interpretation should be treated as tentative.
+It also contrasts with prior work in which famous faces were associated with higher hit rates but also more false alarms [@klatzkyRecognizingFamiliarUnfamiliar1984]; in that work, however, famous faces also served as lures, whereas in the present design they appeared only as targets.
 
-At this stage, however, we remain cautious in our conclusion here and suggest that person knowledge effects on drift rate and threshold remain a largely open empirical question, which requires careful further investigation using improved and/or different stimuli, such as personally familiar people (e.g., family, friends or partners).
-More generally, our findings underscore that although the study of true familiarity - where person knowledge is available - is more akin to our real-world experiences of interacting with familiar people, it is inherently more difficult to study with tight experimental control [@burtonFacePerception2024].
+At this stage, we therefore remain cautious in our conclusions and suggest that person knowledge effects on evidence accumulation remain a largely open empirical question, which requires careful further investigation using improved and/or different stimuli, such as personally familiar people (e.g., family, friends or partners).
+More generally, our findings underscore that although the study of true familiarity — where person knowledge is available — is closer to our real-world experiences of interacting with familiar people, it is inherently more difficult to study with tight experimental control [@burtonFacePerception2024].
 
 ## Limitations
 
-A novelty advantage in drift rate is in conceptual agreement with studies that reported a better perception ability for novel faces than for visually familiar faces [@bindemannPerceivedAbilityActual2014; @readChangingPhotosFaces1990], whist being in apparent tension with prior work reporting better recognition performance for famous or personally familiar faces [@hancockRecognitionUnfamiliarFaces2000; @jenkins2011; @klatzkyRecognizingFamiliarUnfamiliar1984].
+A novelty advantage in drift rate is in conceptual agreement with studies that reported better perception of novel faces than of visually familiar faces [@bindemannPerceivedAbilityActual2014; @readChangingPhotosFaces1990], whilst being in apparent tension with prior work reporting better recognition performance for famous or personally familiar faces [@hancockRecognitionUnfamiliarFaces2000; @jenkins2011; @klatzkyRecognizingFamiliarUnfamiliar1984].
 We suggest two factors may contribute to this discrepancy.
 First, prior studies used manifest measures that conflate signal quality with response bias, which makes interpretation more difficult [@wagenmakersEZdiffusionModelResponse2007].
-Second, novel faces may benefit from a processing advantage specific to the task structure (old/new detection task): a correct novel response requires only the absence of a recognition signal, whereas a correct famous response requires the presence of one.
-However, using this design also has benefits as it allows comparison to numerous previous works that did use an old/new recognition task with faces or other stimuli to study visual recognition.
-Whether the novelty advantage in drift rate reflects a genuine signal quality effect, a task asymmetry, or both, remains an open question that future work should address by comparing LBA parameters across paradigms that vary the demands placed on novel versus familiar face processing.
+Second, and more importantly, in our design familiarity was confounded with study status: familiar faces always required a "familiar" response and novel faces always required a "novel" response.
+As a result, an asymmetry in discriminability between novel and familiar faces is formally equivalent to a bias in favour of one response, and, as shown above, this bias could not be uniquely attributed to drift rate or threshold [@starnsDiffusionModelDrift2012; @whiteDecomposingBiasDifferent2014].
+Designs in which familiar identities appear as both studied and unstudied items [e.g., @akanHaventSeenYou2023; @klatzkyRecognizingFamiliarUnfamiliar1984] would allow familiarity effects on evidence quality to be distinguished from effects on how evidence is evaluated.
+However, using an old/new design also has benefits, as it allows comparison with the many previous studies that used old/new recognition tasks with faces or other stimuli.
 
 Previous evidence accumulation model development studies have emphasised how the number of trials per cell of the design can influence model fitting and parameter estimation [@alexandrowiczComparingEightParameter2020; @lercheHowManyTrials2017; @wagenmakersEZdiffusionModelResponse2007].
-Our design (90 trials per condition) and control of error rates followed the minimum recommendations to apply EAM [@lukenParameterIdentifiabilityEvidenceaccumulation2025], as well as a parameter recovery study that showed 90 trials per condition was sufficient to recover simulated parameters.
-Practical considerations were also incorporated, including the challenge of finding face stimuli with standardized low-level visual features that includes a large number of identities.
-Nonetheless, adding more trials per condition (e.g., 200 per condition; @boagExpertGuidePlanning2025) would have increased the robustness of our parameter estimates.
+Our design (90 trials per condition) and control of error rates followed the minimum recommendations for applying EAMs [@lukenParameterIdentifiabilityEvidenceaccumulation2025], and a parameter recovery study showed that our number of trials per condition was sufficient to recover simulated parameters (see Supplemetary materials).
+Practical considerations were also incorporated, including the challenge of finding face stimuli with standardised low-level visual features that include a large number of identities.
+Nonetheless, the trade-off between the two bias components shows that some combinations of parameters are less well constrained than others, and adding more trials per condition (e.g., 200 per condition; @boagExpertGuidePlanning2025) would have increased the robustness of our parameter estimates.
 
 ## Future directions
 
 We can think of several relevant future directions in addition to the ones already mentioned.
-First, a learning curve design that tracks LBA parameters across repeated exposure sessions would address at which stage of familiarity drift rate changes occur, and would provide a more dynamic account of how computational processes change as familiarity is acquired [@ramonFamiliarityMattersReview2018].
-Second, to more directly link together computational processes and neural architectures, future research might use a joint-modelling approach [@palestroTutorialJointModels2018; @voDeepLatentVariable2024].
+First, crossing familiarity with study status, so that familiar and novel identities appear as both targets and lures, would allow evidence accumulation models to separate familiarity effects on evidence quality from effects on response bias, and to locate such biases in drift rate or threshold.
+Second, a learning curve design that tracks LBA parameters across repeated exposure sessions would address at which stage of familiarity changes in evidence accumulation occur, and would provide a more dynamic account of how computational processes change as familiarity is acquired [@ramonFamiliarityMattersReview2018].
+Third, to more directly link together computational processes and neural architectures, future research might use a joint-modelling approach [@palestroTutorialJointModels2018; @voDeepLatentVariable2024].
 Joint-modelling integrates different sources of data (e.g. behavioural and neuroimaging data) to estimate the relationship between responses in particular brain regions, such as core and extended face networks, and latent computational parameters.
-Third, individual differences in face recognition ability represent a natural and important extension.
-Super-recognisers and individuals with developmental prosopagnosia differ dramatically in recognition performance [@dobelProsopagnosiaApparentCause2007; @duchaineCambridgeFaceMemory2006; @russellSuperrecognizersPeopleExtraordinary2009], and drift rate — as the primary carrier of familiarity effects here — may be the parameter that most cleanly differentiates these groups.
-Fourth, testing the domain-specificity of these effects would be valuable to determine whether the effects of visual familiarity apply to other categories of visual stimuli, such as objects or scenes.
+Fourth, individual differences in face recognition ability represent a natural and important extension.
+Super-recognisers and individuals with developmental prosopagnosia differ dramatically in recognition performance [@dobelProsopagnosiaApparentCause2007; @duchaineCambridgeFaceMemory2006; @russellSuperrecognizersPeopleExtraordinary2009], and decomposing drift rates into discriminability and bias components may reveal which of these differentiates the groups.
+Fifth, testing the domain-specificity of these effects would be valuable to determine whether the effects of visual familiarity apply to other categories of visual stimuli, such as objects or scenes.
 
 {{< pagebreak >}}
 
@@ -1632,7 +1835,7 @@ Fourth, testing the domain-specificity of these effects would be valuable to det
 
 ## Data and code availability
 
-All materials are available on GitHub (link) and the OSF (link).
+All materials are available on GitHub (<https://github.com/cbs-lab/face-familiarity-eam>) and the OSF (<https://osf.io/65bt2/overview>).
 
 ## Author contributions
 
