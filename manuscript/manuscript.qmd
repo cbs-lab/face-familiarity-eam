@@ -770,12 +770,20 @@ Chains convergence diagnostics, as well as priors distributions and predictive c
 
 ### Data analysis
 
-For every experiment, the separate analysis of response times and accuracy was conducted using Bayesian Multilevel Models with R Package brms [@brms].
-The evidence-accumulation modelling analyses of the distributions of response times for the correct and wrong answers were realized using the EMC2 R package [@EMC2].
-In order to make inference about the magnitude of familiarity effects, differences in parameter estimates across conditions were compared.
-Our inferences are based on the median and 95% quantile interval of the posterior distributions and the difference contrasts between the conditions of interest.
+### Data analysis
 
-As it was brought to our attention, we also decomposed the drift rate parameter into 
+For every experiment, the separate analysis of response times and accuracy was conducted using Bayesian multilevel models with the R package brms [@brms].
+The evidence accumulation modelling of the response time distributions for correct and incorrect responses was conducted using the EMC2 R package [@EMC2].
+To make inferences about the magnitude of familiarity effects, we compared parameter estimates across conditions.
+Our inferences are based on the median and 95% quantile interval of the posterior distributions of the parameters and of the difference contrasts between the conditions of interest.
+
+In addition to these planned analyses, we conducted an exploratory decomposition of the drift rate parameters, which was not part of our preregistration.
+Because familiar faces always required a "familiar" response and novel faces a "novel" response, a difference in drift rates between conditions could reflect either a difference in how well the two face types are discriminated or a bias favouring one response.
+For each experiment, we therefore re-expressed the four group-level drift rates (two stimulus types × two accumulators) as a discriminability component, the average advantage of the matching over the mismatching accumulator, and a drift bias component, the advantage of the novel accumulator irrespective of the face presented (see Results for formal definitions).
+Both components were computed on each posterior sample, so that their posterior distributions retain the uncertainty of the original estimates.
+To assess whether a bias in drift rate could be distinguished from a bias in threshold, we computed the correlation between drift bias and threshold bias (the difference between the thresholds of the novel and familiar accumulators) across posterior samples.
+Because drift rates and thresholds in evidence accumulation models can trade off as a whole, we repeated this analysis after dividing each bias by the mean of the corresponding parameter across accumulators.
+Because familiarity and study status were confounded in our design, this decomposition is descriptive: drift bias is formally equivalent to an asymmetry in discriminability between novel and familiar faces.
 
 # Results
 
@@ -1281,76 +1289,72 @@ Drift rate was greater for Novel faces compared to Learned faces.
 
 ```{r}
 #| label: fig-drift-all
-#| fig-cap: "Drift rate estimates across experiments"
-#| fig-subcap:
-#|   - "Drift rate (TRUE) and (FALSE) by condition"
-#|   - "Drift rate (TRUE - FALSE) by condition"
-#|   - "Drift rate contrast"
-#| layout-ncol: 2
-#| fig-height: 10
-#| fig-width: 7
-drift_all <- drift_all %>%
+#| fig-cap: "Drift rate estimates across experiments. (a) Posterior distributions of drift rates for the correct (TRUE) and error (FALSE) accumulators by condition. (b) Difference between correct and error drift rates by condition. (c) Drift rate contrast (novel minus learned or famous) of the differences shown in (b). Points show posterior medians; thick and thin bars show 66% and 95% quantile intervals."
+#| fig-height: 9
+#| fig-width: 12
+library(patchwork)
+
+drift_all <- drift_all |>
   mutate(
     accuracy = factor(accuracy, levels = c("true", "false"),
                       labels = c("TRUE", "FALSE"))
   )
 
-# Left panel: TRUE and FALSE drift rates
-ggplot(
+exp_labeller <- labeller(experiment = ~ paste("Experiment", .x))
+
+base_theme <- theme(
+  text = element_text(size = 14, face = "bold"),
+  strip.text = element_text(size = 14, face = "bold"),
+  axis.text = element_text(size = 13, face = "bold")
+)
+
+# Hide the experiment strips on the left and middle panels
+no_strips <- theme(
+  strip.text.y = element_blank(),
+  strip.background.y = element_blank()
+)
+
+# (a) TRUE and FALSE drift rates — keeps the shared condition axis
+p_a <- ggplot(
   drift_all,
   aes(x = value, y = fct_rev(condition), fill = accuracy)
 ) +
   stat_halfeye(alpha = 0.7) +
   scale_fill_manual(values = myColors_4, name = "Accuracy") +
   scale_y_discrete(drop = TRUE) +
-  facet_grid(
-    experiment ~ .,
-    labeller = labeller(experiment = ~ paste("Experiment", .x)),
-    scales = "free_y"
-  ) +
+  facet_grid(experiment ~ ., labeller = exp_labeller, scales = "free_y") +
   labs(x = "Drift rate", y = "Condition") +
-  theme(
-    text = element_text(size = 20, face = "bold"),
-    strip.text = element_text(size = 20, face = "bold"),
-    axis.text = element_text(size = 20, face = "bold"),
-    legend.position = "right"
-  )
+  base_theme +
+  no_strips
 
-# Middle panel: condition distributions
-ggplot(
+# (b) TRUE - FALSE by condition — same rows, y-axis labels removed
+p_b <- ggplot(
   drift_acc_diff_all,
   aes(x = diff, y = fct_rev(condition), fill = condition)
 ) +
   stat_halfeye(alpha = 0.7) +
   geom_vline(xintercept = 0, colour = "darkgrey") +
-  scale_fill_manual(values = myColors_3) +
+  scale_fill_manual(values = myColors_3, guide = "none") +
   scale_y_discrete(drop = TRUE) +
-  facet_grid(
-    experiment ~ .,
-    labeller = labeller(experiment = ~ paste("Experiment", .x)),
-    scales = "free_y"
-  ) +
-  labs(x = "Drift rate (TRUE - FALSE)", y = "Condition") +
-  theme(
-    text = element_text(size = 20, face = "bold"),
-    strip.text = element_text(size = 20, face = "bold"),
-    axis.text = element_text(size = 20, face = "bold")
-  )
+  facet_grid(experiment ~ ., labeller = exp_labeller, scales = "free_y") +
+  labs(x = "Drift rate (TRUE − FALSE)", y = NULL) +
+  base_theme +
+  no_strips +
+  theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
 
-# Right panel: contrast
-ggplot(drift_cond_diff_all, aes(x = diff, y = "")) +
+# (c) Contrast — keeps the experiment strips on the right
+p_c <- ggplot(drift_cond_diff_all, aes(x = diff, y = "")) +
   stat_halfeye(alpha = 0.7, fill = "#1A7A7A") +
   geom_vline(xintercept = 0, colour = "darkgrey") +
-  facet_grid(
-    experiment ~ .,
-    labeller = labeller(experiment = ~ paste("Experiment", .x))
-  ) +
-  labs(x = "Drift rate difference", y = "") +
-  theme(
-    text = element_text(size = 20, face = "bold"),
-    strip.text = element_text(size = 20, face = "bold"),
-    axis.text = element_text(size = 20, face = "bold")
-  )
+  facet_grid(experiment ~ ., labeller = exp_labeller) +
+  labs(x = "Drift rate contrast\n(novel − familiar)", y = NULL) +
+  base_theme +
+  theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
+
+(p_a | p_b | p_c) +
+  plot_layout(widths = c(1, 1, 0.8), guides = "collect") +
+  plot_annotation(tag_levels = "a", tag_prefix = "(", tag_suffix = ")") &
+  theme(legend.position = "bottom")
 ```
 
 ```{r}
@@ -1570,16 +1574,13 @@ Drift rate was greater for Novel faces compared to Famous faces.
 ## Decomposition of drift rates and response biases
 
 Because familiarity was confounded with study status in all four experiments (familiar faces always required a "familiar" response and novel faces a "novel" response), the drift rate contrast reported above can arise either from a difference in how well the two face types are discriminated or from a bias favouring one response.
-To characterise this further, we decomposed the four drift rates of each experiment into two components.
-Denoting the drift rate for stimulus $s$ (N = novel, F = learned or famous) on accumulator $r$ (n = "novel", f = "familiar") as $v_{s,r}$:
-
-$$\text{Discriminability} = \tfrac{1}{2}\left[(v_{N,n} - v_{N,f}) + (v_{F,f} - v_{F,n})\right]$$
+As an exploratory analysis, to characterise this further, we decomposed the four drift rates of each experiment into a discriminability and a drift bias component.
+Denoting the drift rate for stimulus $s$ (N = novel, F = learned or famous) on accumulator $r$ (n = "novel", f = "familiar") as $v_{s,r}$, drift bias was defined as:
 
 $$\text{Drift bias} = \tfrac{1}{2}\left[(v_{N,n} + v_{F,n}) - (v_{N,f} + v_{F,f})\right]$$
 
-Discriminability is the average advantage of the matching over the mismatching accumulator, and drift bias is the advantage of the novel accumulator irrespective of the face presented (positive values favour the "novel" response).
+Drift bias is the advantage of the novel accumulator irrespective of the face presented, with positive values favouring the "novel" response.
 The drift rate contrast reported in the previous section is equal to twice the drift bias.
-Together with the threshold bias reported above, these components allow the two possible sources of a response bias, in evidence evaluation (drift rate) and in response caution (threshold), to be compared.
 Because familiarity and study status were confounded, drift bias is formally equivalent to an asymmetry in discriminability between novel and familiar faces, and this decomposition should therefore be read as descriptive.
 
 ```{r}
@@ -1642,7 +1643,7 @@ decomp_q <- decomp_long |>
   median_qi(value) |>
   ungroup()
 
-# ── Posterior correlations ───────────────────────────────────────────────────
+# ── Posterior correlations (reported in the Supplementary Materials) ─────────
 decomp_cor <- decomp_all |>
   group_by(experiment) |>
   summarise(
@@ -1665,49 +1666,29 @@ fmt_comp <- function(exp, comp) {
 }
 ```
 
-@fig-decomp-exp1 shows the decomposition for Experiment 1; the corresponding results for all experiments are summarised in @tbl-decomp and shown in Figure S1.
-Discriminability was credibly positive in all four experiments, but it did not differ systematically between experiments using visual familiarity (Experiment 1: `r fmt_comp(1, "discriminability")`; Experiment 2: `r fmt_comp(2, "discriminability")`) and person knowledge (Experiment 3: `r fmt_comp(3, "discriminability")`; Experiment 4: `r fmt_comp(4, "discriminability")`).
-Drift bias was positive in all four experiments (e.g., Experiment 1: `r fmt_comp(1, "drift_bias")`), indicating that the novel accumulator received more evidence irrespective of the face presented.
+In Experiment 1, drift bias was positive (`r fmt_comp(1, "drift_bias")`; @fig-drift-bias-exp1), indicating that the novel accumulator received more evidence irrespective of the face presented.
 The novelty advantage in drift rate reported above could therefore be carried by the drift bias component.
-Threshold bias was also positive (e.g., Experiment 1: `r fmt_comp(1, "threshold_bias")`), indicating that more evidence was required for a "novel" than for a "familiar" response, so that the two bias components favoured opposite responses.
-Both bias components were approximately twice as large in the experiments using famous faces (Experiments 3 and 4) as in those using learned faces (Experiments 1 and 2).
-
-However, the two bias components were strongly correlated across posterior samples (*r* = `r fmt_range(decomp_cor$r_bias)`), and this correlation remained when each bias was expressed relative to the overall level of its parameter (*r* = `r fmt_range(decomp_cor$r_rel)`), whereas discriminability was not correlated with threshold bias (*r* = `r fmt_range(decomp_cor$r_disc_thresh)`; Table S1).
-Thus, the model constrained the combined effect of the two biases on choice well, but not how it was divided between drift rate and threshold, whereas discriminability was estimated independently of the threshold difference.
+The decomposition for all four experiments, including discriminability and its relation to threshold bias, is reported in the Supplementary Materials (Figure S5, Tables S2 and S3), where we also show that drift bias was positive in every experiment and could not be fully separated from threshold bias.
 
 ```{r}
-#| label: fig-decomp-exp1
-#| fig-cap: "Posterior distributions of discriminability, drift bias and threshold bias in Experiment 1. Discriminability: average advantage of the matching over the mismatching accumulator. Drift bias: advantage of the novel accumulator irrespective of the face presented. Threshold bias: threshold of the novel minus the familiar accumulator. Points show posterior medians; thick and thin bars show 66% and 95% quantile intervals."
-#| fig-height: 3.5
-#| fig-width: 7
+#| label: fig-drift-bias-exp1
+#| fig-cap: "Posterior distribution of drift bias in Experiment 1. Drift bias is the advantage of the novel accumulator irrespective of the face presented; positive values favour the \"novel\" response. The point shows the posterior median; thick and thin bars show 66% and 95% quantile intervals."
+#| fig-height: 2.5
+#| fig-width: 6
 decomp_long |>
-  filter(experiment == 1) |>
-  ggplot(aes(x = value, y = fct_rev(component), fill = component)) +
-  stat_halfeye(alpha = 0.8) +
+  filter(experiment == 1, component == "Drift bias") |>
+  ggplot(aes(x = value, y = "")) +
+  stat_halfeye(alpha = 0.8, fill = comp_colours[["Drift bias"]]) +
   geom_vline(xintercept = 0, linetype = "dashed", colour = "darkgrey") +
-  scale_fill_manual(values = comp_colours, guide = "none") +
-  labs(x = "Posterior value", y = NULL) +
+  labs(x = "Drift bias", y = NULL) +
   theme(
     text = element_text(size = 10, face = "bold"),
-    axis.text = element_text(size = 9, face = "bold")
+    axis.text = element_text(size = 9, face = "bold"),
+    axis.title = element_text(size = 10, face = "bold")
   )
 ```
 
-```{r}
-#| label: tbl-decomp
-#| tbl-cap: "Posterior medians and 95% quantile intervals of discriminability, drift bias and threshold bias across experiments."
-decomp_q |>
-  mutate(
-    cell = sprintf("%.2f [%.2f, %.2f]", value, .lower, .upper),
-    experiment = paste("Experiment", experiment)
-  ) |>
-  select(Component = component, experiment, cell) |>
-  pivot_wider(names_from = experiment, values_from = cell) |>
-  tt(
-    notes = "Values are posterior medians [95% quantile intervals]. Positive drift bias values favour the novel accumulator; positive threshold bias values indicate a higher threshold for the novel response."
-  ) |>
-  style_tt(fontsize = 0.85)
-```
+{{< pagebreak >}}
 
 # General discussion
 

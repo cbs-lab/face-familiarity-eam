@@ -303,8 +303,6 @@ Formula specification for the exploratory LBA models.
 ::::::
 
 
-## Decomposition of drift rates and response biases across experiments
-Here we describe the decomposition of the drift rate into the discriminability and the drift rate bias component.
 ```{r}
 #| label: download-models
 #| include: false
@@ -540,6 +538,20 @@ fmt_comp <- function(exp, comp) {
 }
 ```
 
+## Decomposition of drift rates and response biases across experiments
+
+In addition to drift bias (see main text), we computed a discriminability component, defined as the average advantage of the matching over the mismatching accumulator:
+
+$$\text{Discriminability} = \tfrac{1}{2}\left[(v_{N,n} - v_{N,f}) + (v_{F,f} - v_{F,n})\right]$$
+
+Threshold bias is the difference between the thresholds of the novel and familiar accumulators reported in the main text, with positive values indicating that more evidence was required for a "novel" than for a "familiar" response.
+Posterior distributions of the three components are shown in @fig-supp-decomp and summarised in @tbl-supp-decomp.
+
+Discriminability was credibly positive in all four experiments, but it did not differ systematically between experiments using visual familiarity (Experiment 1: `r fmt_comp(1, "discriminability")`; Experiment 2: `r fmt_comp(2, "discriminability")`) and person knowledge (Experiment 3: `r fmt_comp(3, "discriminability")`; Experiment 4: `r fmt_comp(4, "discriminability")`).
+Drift bias was positive in all four experiments, indicating that the novel accumulator received more evidence irrespective of the face presented.
+Threshold bias was also positive, indicating that more evidence was required for a "novel" than for a "familiar" response, so that the two bias components favoured opposite responses.
+Both bias components were approximately twice as large in the experiments using famous faces (Experiments 3 and 4) as in those using learned faces (Experiments 1 and 2).
+
 ```{r}
 #| label: fig-supp-decomp
 #| fig-cap: "Posterior distributions of discriminability, drift bias and threshold bias across all four experiments. Discriminability: average advantage of the matching over the mismatching accumulator. Drift bias: advantage of the novel accumulator irrespective of the face presented. Threshold bias: threshold of the novel minus the familiar accumulator. Points show posterior medians; thick and thin bars show 66% and 95% quantile intervals."
@@ -561,11 +573,28 @@ ggplot(decomp_long, aes(x = value, y = fct_rev(component), fill = component)) +
   )
 ```
 
-To assess whether the bias components could be estimated independently, we computed the correlations between them across group-level posterior samples (@tbl-supp-decomp-cor).
-Drift bias and threshold bias were strongly correlated in all four experiments.
-Because mean drift rates and mean thresholds were also correlated, reflecting the overall scaling of the model, we recomputed the correlation after dividing each bias by the mean of the corresponding parameter across accumulators.
-The correlation remained largely unchanged, indicating a trade-off specific to the two bias components rather than a consequence of overall scaling.
-In contrast, discriminability was uncorrelated with threshold bias.
+```{r}
+#| label: tbl-supp-decomp
+#| tbl-cap: "Posterior medians and 95% quantile intervals of discriminability, drift bias and threshold bias across experiments."
+decomp_q |>
+  mutate(
+    cell = sprintf("%.2f [%.2f, %.2f]", value, .lower, .upper),
+    experiment = paste("Experiment", experiment)
+  ) |>
+  select(Component = component, experiment, cell) |>
+  pivot_wider(names_from = experiment, values_from = cell) |>
+  tt(
+    notes = "Values are posterior medians [95% quantile intervals]. Positive drift bias values favour the novel accumulator; positive threshold bias values indicate a higher threshold for the novel response."
+  ) |>
+  style_tt(fontsize = 0.85)
+```
+
+To assess whether the two bias components could be estimated independently, we computed their correlation across group-level posterior samples (@tbl-supp-decomp-cor).
+Drift bias and threshold bias were strongly correlated in all four experiments (*r* = `r fmt_range(decomp_cor$r_bias)`).
+Because mean drift rates and mean thresholds were also correlated (*r* = `r fmt_range(decomp_cor$r_scale)`), reflecting the overall scaling of the model, we recomputed the correlation after dividing each bias by the mean of the corresponding parameter across accumulators.
+The correlation remained largely unchanged (*r* = `r fmt_range(decomp_cor$r_rel)`), indicating a trade-off specific to the two bias components rather than a consequence of overall scaling.
+In contrast, discriminability was not correlated with threshold bias (*r* = `r fmt_range(decomp_cor$r_disc_thresh)`).
+Thus, the model constrained the combined effect of the two biases on choice well, but not how it was divided between drift rate and threshold, whereas discriminability was estimated independently of threshold bias.
 
 ```{r}
 #| label: tbl-supp-decomp-cor
@@ -593,8 +622,6 @@ decomp_cor |>
   ) |>
   style_tt(fontsize = 0.85)
 ```
-
-
 ## Experiment 5
 
 Here we describe the Methods and Materials, as well as the accuracy and response times results of Experiment 5. Like mentioned in Methods and Materials of the main text, the response times and accuracy of this experiment could not be used for LBA modeling because of a coding error. This experiment was preregistered (<https://osf.io/ut78f/overview>) and the data and code can be found on GitHub (<https://github.com/cbs-lab/face-familiarity-eam>). 
