@@ -303,6 +303,297 @@ Formula specification for the exploratory LBA models.
 ::::::
 
 
+## Decomposition of drift rates and response biases across experiments
+Here we describe the decomposition of the drift rate into the discriminability and the drift rate bias component.
+```{r}
+#| label: download-models
+#| include: false
+## Model objects are rather big files, so we keep them on the OSF
+## This will only download them once and not again
+# OSF authentication is only required if the project is private.
+# Once the project is made public, this line can be removed.
+# To authenticate: store your OSF token in .Renviron as OSF_PAT=your_token
+# See https://docs.ropensci.org/osfr/articles/auth.html for instructions.
+# this next line means authentication is attempted only if a token exists — so the same code works for both private and public scenarios
+
+if (Sys.getenv("OSF_PAT") != "") {
+  osf_auth(Sys.getenv("OSF_PAT"))
+}
+
+## download function
+download_if_missing <- function(exp_folder, file_name, local_dir) {
+  if (!dir.exists(here(local_dir))) {
+    dir.create(here(local_dir), recursive = TRUE)
+  }
+  local_file <- here(local_dir, file_name)
+  if (!file.exists(local_file)) {
+    osf_retrieve_node("65bt2") |>
+      osf_ls_files() |>
+      filter(name == exp_folder) |>
+      osf_ls_files() |>
+      osf_ls_files() |>
+      filter(name == file_name) |>
+      osf_download(path = here(local_dir), conflicts = "overwrite")
+  }
+}
+
+download_if_missing("exp_1", "LBA_exp1.rds", "exp_1/models")
+download_if_missing("exp_2", "LBA_exp2.rds", "exp_2/models")
+download_if_missing("exp_4", "LBA_exp4.rds", "exp_4/models")
+download_if_missing("exp_5", "LBA_exp5.rds", "exp_5/models")
+```
+
+```{r}
+#| label: wrangle-lba
+#| include: false
+wrangle_lba <- function(model, exp_num, cond_label) {
+  param_cols <- c(
+    "v_SNovel_lMTRUE",
+    "v_SNovel_lMFALSE",
+    paste0("v_S", cond_label, "_lMTRUE"),
+    paste0("v_S", cond_label, "_lMFALSE"),
+    "sv_lMTRUE",
+    "B_lRNovel",
+    paste0("B_lR", cond_label),
+    "A",
+    "t0"
+  )
+
+  # subject-level — alpha, natural scale, drop constant
+  params <- EMC2::parameters(
+    model,
+    selection = "alpha",
+    N = NULL,
+    map = TRUE
+  ) |>
+    select(-any_of("sv_lMFALSE"))
+
+  n_pids <- length(unique(params$subjects))
+  n_draws <- nrow(params) / n_pids
+
+  # pid-level posteriors
+  pid_long <- params |>
+    as_tibble() |>
+    pivot_longer(
+      cols = all_of(param_cols),
+      names_to = "param",
+      values_to = "value"
+    ) |>
+    rename(pid = subjects) |>
+    mutate(
+      .draw = rep(1:n_draws, each = length(param_cols), times = n_pids),
+      experiment = exp_num
+    )
+
+  # group-level — mu, natural scale
+  params_mu <- EMC2::parameters(model, selection = "mu", N = NULL, map = TRUE)
+  n_draws_mu <- nrow(params_mu)
+
+  params_mu |>
+    as_tibble() |>
+    mutate(
+      .draw = 1:n_draws_mu,
+      experiment = exp_num
+    ) |>
+    pivot_longer(
+      cols = all_of(param_cols),
+      names_to = "param",
+      values_to = "value"
+    )
+}
+
+
+# wrangle_lba <- function(model, exp_num, cond_label) {
+#   # cond_label: "Learned" for Exp 1&2, "Famous" for Exp 4
+#
+#   # Extract posterior samples and pivot to long format
+#   params <- EMC2::parameters(model, selection = "alpha", N = NULL)
+#
+#   param_cols <- c(
+#     paste0("v_SNovel:lMTRUE"),
+#     paste0("v_SNovel:lMFALSE"),
+#     paste0("v_S", cond_label, ":lMTRUE"),
+#     paste0("v_S", cond_label, ":lMFALSE"),
+#     "sv_lMTRUE",
+#     "B_lRNovel",
+#     paste0("B_lR", cond_label),
+#     "A", "t0"
+#   )
+#
+#   n_pids      <- length(unique(params$subjects))
+#   n_draws     <- nrow(params) / n_pids
+#
+#   pid_long <- params |>
+#     as_tibble() |>
+#     pivot_longer(
+#       cols      = all_of(param_cols),
+#       names_to  = "param",
+#       values_to = "value"
+#     ) |>
+#     rename(pid = subjects) |>
+#     mutate(
+#       .draw  = rep(1:n_draws, each = length(param_cols), times = n_pids),
+#       experiment = exp_num
+#     )
+#
+#   # Average across participants to get group level
+#   pid_long |>
+#     group_by(experiment, .draw, param) |>
+#     summarise(value = mean(value, na.rm = TRUE), .groups = "drop")
+# }
+#
+# Load models and wrangle
+LBA_exp1 <- readRDS(here("exp_1", "models", "LBA_exp1.rds"))
+LBA_exp2 <- readRDS(here("exp_2", "models", "LBA_exp2.rds"))
+LBA_exp3 <- readRDS(here("exp_4", "models", "LBA_exp4.rds"))
+LBA_exp4 <- readRDS(here("exp_5", "models", "LBA_exp5.rds"))
+
+theta_all <- bind_rows(
+  wrangle_lba(LBA_exp1, 1, "Learned"),
+  wrangle_lba(LBA_exp2, 2, "Learned"),
+  wrangle_lba(LBA_exp3, 3, "Famous"),
+  wrangle_lba(LBA_exp4, 4, "Famous")
+)
+```
+
+
+```{r}
+#| label: wrangle-decomposition
+#| include: false
+# ── Decompose drift rates (group-level draws) ────────────────────────────────
+decomp_all <- theta_all |>
+  filter(str_starts(param, "v_S") | str_starts(param, "B_lR")) |>
+  mutate(param = str_replace(param, "Famous", "Learned")) |> # one label scheme
+  pivot_wider(
+    id_cols = c(experiment, .draw),
+    names_from = param,
+    values_from = value
+  ) |>
+  rename(
+    v_NN = v_SNovel_lMTRUE,   # novel face,    "novel" accumulator (correct)
+    v_NF = v_SNovel_lMFALSE,  # novel face,    "familiar" accumulator (error)
+    v_LF = v_SLearned_lMTRUE, # familiar face, "familiar" accumulator (correct)
+    v_LN = v_SLearned_lMFALSE # familiar face, "novel" accumulator (error)
+  ) |>
+  mutate(
+    discriminability = ((v_NN - v_NF) + (v_LF - v_LN)) / 2,
+    drift_bias = ((v_NN + v_LN) - (v_NF + v_LF)) / 2,
+    threshold_bias = B_lRNovel - B_lRLearned,
+    mean_v = (v_NN + v_NF + v_LF + v_LN) / 4,
+    mean_B = (B_lRNovel + B_lRLearned) / 2,
+    rel_drift_bias = drift_bias / mean_v,
+    rel_threshold_bias = threshold_bias / mean_B
+  )
+
+comp_labels <- c(
+  discriminability = "Discriminability",
+  drift_bias = "Drift bias",
+  threshold_bias = "Threshold bias"
+)
+
+comp_colours <- c(
+  "Discriminability" = "#0072B2",
+  "Drift bias" = "#D55E00",
+  "Threshold bias" = "#CC79A7"
+)
+
+decomp_long <- decomp_all |>
+  select(experiment, .draw, all_of(names(comp_labels))) |>
+  pivot_longer(
+    -c(experiment, .draw),
+    names_to = "component",
+    values_to = "value"
+  ) |>
+  mutate(
+    component = factor(
+      component,
+      levels = names(comp_labels),
+      labels = comp_labels
+    )
+  )
+
+decomp_q <- decomp_long |>
+  group_by(experiment, component) |>
+  median_qi(value) |>
+  ungroup()
+
+# ── Posterior correlations ───────────────────────────────────────────────────
+decomp_cor <- decomp_all |>
+  group_by(experiment) |>
+  summarise(
+    r_bias = cor(drift_bias, threshold_bias),
+    r_rel = cor(rel_drift_bias, rel_threshold_bias),
+    r_scale = cor(mean_v, mean_B),
+    r_disc_thresh = cor(discriminability, threshold_bias),
+    .groups = "drop"
+  )
+
+# ── Helpers for inline text ──────────────────────────────────────────────────
+apa_r <- function(x, digits = 2) {
+  sub("^(-?)0\\.", "\\1.", formatC(x, format = "f", digits = digits))
+}
+fmt_range <- function(x) paste0(apa_r(min(x)), "–", apa_r(max(x)))
+fmt_comp <- function(exp, comp) {
+  d <- decomp_q |>
+    filter(experiment == exp, component == comp_labels[[comp]])
+  sprintf("*Mdn* = %.2f, 95%% QI [%.2f, %.2f]", d$value, d$.lower, d$.upper)
+}
+```
+
+```{r}
+#| label: fig-supp-decomp
+#| fig-cap: "Posterior distributions of discriminability, drift bias and threshold bias across all four experiments. Discriminability: average advantage of the matching over the mismatching accumulator. Drift bias: advantage of the novel accumulator irrespective of the face presented. Threshold bias: threshold of the novel minus the familiar accumulator. Points show posterior medians; thick and thin bars show 66% and 95% quantile intervals."
+#| fig-height: 9
+#| fig-width: 7
+ggplot(decomp_long, aes(x = value, y = fct_rev(component), fill = component)) +
+  stat_halfeye(alpha = 0.8) +
+  geom_vline(xintercept = 0, linetype = "dashed", colour = "darkgrey") +
+  scale_fill_manual(values = comp_colours, guide = "none") +
+  facet_grid(
+    experiment ~ .,
+    labeller = labeller(experiment = ~ paste("Experiment", .x))
+  ) +
+  labs(x = "Posterior value", y = NULL) +
+  theme(
+    text = element_text(size = 10, face = "bold"),
+    strip.text = element_text(size = 10, face = "bold"),
+    axis.text = element_text(size = 7, face = "bold")
+  )
+```
+
+To assess whether the bias components could be estimated independently, we computed the correlations between them across group-level posterior samples (@tbl-supp-decomp-cor).
+Drift bias and threshold bias were strongly correlated in all four experiments.
+Because mean drift rates and mean thresholds were also correlated, reflecting the overall scaling of the model, we recomputed the correlation after dividing each bias by the mean of the corresponding parameter across accumulators.
+The correlation remained largely unchanged, indicating a trade-off specific to the two bias components rather than a consequence of overall scaling.
+In contrast, discriminability was uncorrelated with threshold bias.
+
+```{r}
+#| label: tbl-supp-decomp-cor
+#| tbl-cap: "Posterior correlations between drift rate components and thresholds."
+decomp_cor |>
+  pivot_longer(-experiment, names_to = "pair", values_to = "r") |>
+  mutate(
+    pair = factor(
+      pair,
+      levels = c("r_bias", "r_rel", "r_scale", "r_disc_thresh"),
+      labels = c(
+        "Drift bias × threshold bias",
+        "Relative drift bias × relative threshold bias",
+        "Mean drift rate × mean threshold",
+        "Discriminability × threshold bias"
+      )
+    ),
+    r = apa_r(r),
+    experiment = paste("Experiment", experiment)
+  ) |>
+  pivot_wider(names_from = experiment, values_from = r) |>
+  rename(`Parameter pair` = pair) |>
+  tt(
+    notes = "Pearson correlations computed across group-level posterior samples within each experiment. Relative biases were obtained by dividing each bias by the mean of the corresponding parameter across accumulators."
+  ) |>
+  style_tt(fontsize = 0.85)
+```
+
 
 ## Experiment 5
 

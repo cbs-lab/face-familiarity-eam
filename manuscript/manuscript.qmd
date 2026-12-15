@@ -233,7 +233,7 @@ However, given the general lack of prior evidence accumulation modelling in face
 For instance, we considered it plausible that novel compared to familiar stimuli could provide a benefit in some instances, by virtue of a pop-out or novelty detector [@tulvingNoveltyAssessmentBrain1995].
 Likewise, we also considered it plausible that familiar compared to novel stimuli could provide a benefit based on the many advantages reported for recognising personally familiar or famous individuals [@ramonFamiliarityMattersReview2018; @youngAreWeFace2018].
 Nonetheless, across a series of experiments, we used manipulations of familiarity that either only targeted the operation of the core system or the core and extended systems of face perception (@tbl-exp), so that we could further understand the computational processes that underpin different types of familiar face recognition.
-Because familiarity was manipulated only for learned identities, these designs can test how different types of familiarisation affect drift rate and threshold, but they cannot fully separate the effects of prior familiarity from those of study status, a point we return to in the Discussion.
+Because familiarity was manipulated only for learned identities, these designs can test how different types of familiarisation affect drift rate and threshold.
 
 ```{r}
 #| label: exp-details
@@ -774,6 +774,8 @@ For every experiment, the separate analysis of response times and accuracy was c
 The evidence-accumulation modelling analyses of the distributions of response times for the correct and wrong answers were realized using the EMC2 R package [@EMC2].
 In order to make inference about the magnitude of familiarity effects, differences in parameter estimates across conditions were compared.
 Our inferences are based on the median and 95% quantile interval of the posterior distributions and the difference contrasts between the conditions of interest.
+
+As it was brought to our attention, we also decomposed the drift rate parameter into 
 
 # Results
 
@@ -1565,20 +1567,19 @@ Drift rate was greater for Novel faces compared to Famous faces.
 *Drift rate:* Inspection of the posterior distribution shows that there is a familiarity effect in drift rate difference, which mirrors the results from Experiment 1, Experiment 2 and Experiment 3.
 Drift rate was greater for Novel faces compared to Famous faces.
 
-
 ## Decomposition of drift rates and response biases
 
 Because familiarity was confounded with study status in all four experiments (familiar faces always required a "familiar" response and novel faces a "novel" response), the drift rate contrast reported above can arise either from a difference in how well the two face types are discriminated or from a bias favouring one response.
-To characterise this further, we re-expressed the four drift rates of each experiment as orthogonal components.
+To characterise this further, we decomposed the four drift rates of each experiment into two components.
 Denoting the drift rate for stimulus $s$ (N = novel, F = learned or famous) on accumulator $r$ (n = "novel", f = "familiar") as $v_{s,r}$:
 
 $$\text{Discriminability} = \tfrac{1}{2}\left[(v_{N,n} - v_{N,f}) + (v_{F,f} - v_{F,n})\right]$$
-$$\text{Drift bias} = \tfrac{1}{2}\left[(v_{N,n} + v_{F,n}) - (v_{N,f} + v_{F,f})\right]$$
-$$\text{Stimulus effect} = \tfrac{1}{2}\left[(v_{N,n} + v_{N,f}) - (v_{F,f} + v_{F,n})\right]$$
 
-Discriminability is the average advantage of the matching over the mismatching accumulator, drift bias is the advantage of the novel accumulator irrespective of the face presented (positive values favour "Novel"), and the stimulus effect is the difference in total drift between novel and familiar trials (positive values indicate more total evidence on novel trials).
+$$\text{Drift bias} = \tfrac{1}{2}\left[(v_{N,n} + v_{F,n}) - (v_{N,f} + v_{F,f})\right]$$
+
+Discriminability is the average advantage of the matching over the mismatching accumulator, and drift bias is the advantage of the novel accumulator irrespective of the face presented (positive values favour the "novel" response).
 The drift rate contrast reported in the previous section is equal to twice the drift bias.
-We also computed a threshold bias as the difference between the thresholds of the novel and familiar accumulators (positive values indicate that more evidence was required for a "Novel" response).
+Together with the threshold bias reported above, these components allow the two possible sources of a response bias, in evidence evaluation (drift rate) and in response caution (threshold), to be compared.
 Because familiarity and study status were confounded, drift bias is formally equivalent to an asymmetry in discriminability between novel and familiar faces, and this decomposition should therefore be read as descriptive.
 
 ```{r}
@@ -1594,15 +1595,14 @@ decomp_all <- theta_all |>
     values_from = value
   ) |>
   rename(
-    v_NN = v_SNovel_lMTRUE,   # novel face,   "novel" accumulator (correct)
-    v_NF = v_SNovel_lMFALSE,  # novel face,   "familiar" accumulator (error)
+    v_NN = v_SNovel_lMTRUE,   # novel face,    "novel" accumulator (correct)
+    v_NF = v_SNovel_lMFALSE,  # novel face,    "familiar" accumulator (error)
     v_LF = v_SLearned_lMTRUE, # familiar face, "familiar" accumulator (correct)
     v_LN = v_SLearned_lMFALSE # familiar face, "novel" accumulator (error)
   ) |>
   mutate(
     discriminability = ((v_NN - v_NF) + (v_LF - v_LN)) / 2,
     drift_bias = ((v_NN + v_LN) - (v_NF + v_LF)) / 2,
-    stimulus_effect = ((v_NN + v_NF) - (v_LF + v_LN)) / 2,
     threshold_bias = B_lRNovel - B_lRLearned,
     mean_v = (v_NN + v_NF + v_LF + v_LN) / 4,
     mean_B = (B_lRNovel + B_lRLearned) / 2,
@@ -1613,8 +1613,13 @@ decomp_all <- theta_all |>
 comp_labels <- c(
   discriminability = "Discriminability",
   drift_bias = "Drift bias",
-  stimulus_effect = "Stimulus effect",
   threshold_bias = "Threshold bias"
+)
+
+comp_colours <- c(
+  "Discriminability" = "#0072B2",
+  "Drift bias" = "#D55E00",
+  "Threshold bias" = "#CC79A7"
 )
 
 decomp_long <- decomp_all |>
@@ -1645,7 +1650,6 @@ decomp_cor <- decomp_all |>
     r_rel = cor(rel_drift_bias, rel_threshold_bias),
     r_scale = cor(mean_v, mean_B),
     r_disc_thresh = cor(discriminability, threshold_bias),
-    r_stim_thresh = cor(stimulus_effect, threshold_bias),
     .groups = "drop"
   )
 
@@ -1661,44 +1665,37 @@ fmt_comp <- function(exp, comp) {
 }
 ```
 
-Discriminability was credibly positive in all four experiments (@tbl-decomp; @fig-decomp), but it did not differ systematically between experiments using visual familiarity (Experiment 1: `r fmt_comp(1, "discriminability")`; Experiment 2: `r fmt_comp(2, "discriminability")`) and person knowledge (Experiment 3: `r fmt_comp(3, "discriminability")`; Experiment 4: `r fmt_comp(4, "discriminability")`).
-The stimulus effect was negative in all four experiments, indicating that familiar faces produced more total evidence, summed over both accumulators, than novel faces.
-In contrast, drift bias was positive in all four experiments, indicating that the novel accumulator received more evidence irrespective of the face presented.
-The novelty advantage in drift rate reported above was therefore carried by the drift bias component, which was partly offset by the stimulus effect.
-Threshold bias was also positive, indicating that more evidence was required for a "novel" than for a "familiar" response, so that the two bias components favoured opposite responses.
+@fig-decomp-exp1 shows the decomposition for Experiment 1; the corresponding results for all experiments are summarised in @tbl-decomp and shown in Figure S1.
+Discriminability was credibly positive in all four experiments, but it did not differ systematically between experiments using visual familiarity (Experiment 1: `r fmt_comp(1, "discriminability")`; Experiment 2: `r fmt_comp(2, "discriminability")`) and person knowledge (Experiment 3: `r fmt_comp(3, "discriminability")`; Experiment 4: `r fmt_comp(4, "discriminability")`).
+Drift bias was positive in all four experiments (e.g., Experiment 1: `r fmt_comp(1, "drift_bias")`), indicating that the novel accumulator received more evidence irrespective of the face presented.
+The novelty advantage in drift rate reported above could therefore be carried by the drift bias component.
+Threshold bias was also positive (e.g., Experiment 1: `r fmt_comp(1, "threshold_bias")`), indicating that more evidence was required for a "novel" than for a "familiar" response, so that the two bias components favoured opposite responses.
 Both bias components were approximately twice as large in the experiments using famous faces (Experiments 3 and 4) as in those using learned faces (Experiments 1 and 2).
 
-```{r}
-#| label: fig-decomp
-#| fig-cap: "Posterior distributions of the drift rate components and threshold bias across experiments. Discriminability: average advantage of the matching over the mismatching accumulator. Drift bias: advantage of the novel accumulator irrespective of the face presented. Stimulus effect: difference in total drift between novel and familiar trials. Threshold bias: threshold of the novel minus the familiar accumulator. Points show posterior medians; thick and thin bars show 66% and 95% quantile intervals."
-#| fig-height: 10
-#| fig-width: 7
-comp_colours <- c(
-  "Discriminability" = "#0072B2",
-  "Drift bias" = "#D55E00",
-  "Stimulus effect" = "#009E73",
-  "Threshold bias" = "#CC79A7"
-)
+However, the two bias components were strongly correlated across posterior samples (*r* = `r fmt_range(decomp_cor$r_bias)`), and this correlation remained when each bias was expressed relative to the overall level of its parameter (*r* = `r fmt_range(decomp_cor$r_rel)`), whereas discriminability was not correlated with threshold bias (*r* = `r fmt_range(decomp_cor$r_disc_thresh)`; Table S1).
+Thus, the model constrained the combined effect of the two biases on choice well, but not how it was divided between drift rate and threshold, whereas discriminability was estimated independently of the threshold difference.
 
-ggplot(decomp_long, aes(x = value, y = fct_rev(component), fill = component)) +
+```{r}
+#| label: fig-decomp-exp1
+#| fig-cap: "Posterior distributions of discriminability, drift bias and threshold bias in Experiment 1. Discriminability: average advantage of the matching over the mismatching accumulator. Drift bias: advantage of the novel accumulator irrespective of the face presented. Threshold bias: threshold of the novel minus the familiar accumulator. Points show posterior medians; thick and thin bars show 66% and 95% quantile intervals."
+#| fig-height: 3.5
+#| fig-width: 7
+decomp_long |>
+  filter(experiment == 1) |>
+  ggplot(aes(x = value, y = fct_rev(component), fill = component)) +
   stat_halfeye(alpha = 0.8) +
   geom_vline(xintercept = 0, linetype = "dashed", colour = "darkgrey") +
   scale_fill_manual(values = comp_colours, guide = "none") +
-  facet_grid(
-    experiment ~ .,
-    labeller = labeller(experiment = ~ paste("Experiment", .x))
-  ) +
   labs(x = "Posterior value", y = NULL) +
   theme(
     text = element_text(size = 10, face = "bold"),
-    strip.text = element_text(size = 10, face = "bold"),
-    axis.text = element_text(size = 7, face = "bold")
+    axis.text = element_text(size = 9, face = "bold")
   )
 ```
 
 ```{r}
 #| label: tbl-decomp
-#| tbl-cap: "Posterior medians and 95% quantile intervals of the drift rate components and threshold bias."
+#| tbl-cap: "Posterior medians and 95% quantile intervals of discriminability, drift bias and threshold bias across experiments."
 decomp_q |>
   mutate(
     cell = sprintf("%.2f [%.2f, %.2f]", value, .lower, .upper),
@@ -1707,40 +1704,7 @@ decomp_q |>
   select(Component = component, experiment, cell) |>
   pivot_wider(names_from = experiment, values_from = cell) |>
   tt(
-    notes = "Values are posterior medians [95% quantile intervals]. Positive drift and threshold bias values favour the novel accumulator and indicate a higher threshold for the novel response, respectively. Negative stimulus effects indicate more total drift on familiar than on novel trials."
-  ) |>
-  style_tt(fontsize = 0.85)
-```
-
-The two bias components were strongly correlated across posterior samples (*r* = `r fmt_range(decomp_cor$r_bias)`; @tbl-decomp-cor).
-Because mean drift rates and mean thresholds were also correlated (*r* = `r fmt_range(decomp_cor$r_scale)`), we recomputed the correlation after expressing each bias relative to the overall level of its parameter, which left it largely unchanged (*r* = `r fmt_range(decomp_cor$r_rel)`).
-In contrast, neither discriminability (*r* = `r fmt_range(decomp_cor$r_disc_thresh)`) nor the stimulus effect (*r* = `r fmt_range(decomp_cor$r_stim_thresh)`) was correlated with threshold bias.
-Thus, the model constrained the combined effect of the two biases on choice well, but not how it was divided between drift rate and threshold, whereas discriminability and the stimulus effect were estimated independently of the threshold difference.
-
-```{r}
-#| label: tbl-decomp-cor
-#| tbl-cap: "Posterior correlations between drift rate components and thresholds."
-decomp_cor |>
-  pivot_longer(-experiment, names_to = "pair", values_to = "r") |>
-  mutate(
-    pair = factor(
-      pair,
-      levels = c("r_bias", "r_rel", "r_scale", "r_disc_thresh", "r_stim_thresh"),
-      labels = c(
-        "Drift bias × threshold bias",
-        "Relative drift bias × relative threshold bias",
-        "Mean drift rate × mean threshold",
-        "Discriminability × threshold bias",
-        "Stimulus effect × threshold bias"
-      )
-    ),
-    r = apa_r(r),
-    experiment = paste("Experiment", experiment)
-  ) |>
-  pivot_wider(names_from = experiment, values_from = r) |>
-  rename(`Parameter pair` = pair) |>
-  tt(
-    notes = "Pearson correlations computed across group-level posterior samples within each experiment. Relative biases were obtained by dividing each bias by the mean of the corresponding parameter across accumulators."
+    notes = "Values are posterior medians [95% quantile intervals]. Positive drift bias values favour the novel accumulator; positive threshold bias values indicate a higher threshold for the novel response."
   ) |>
   style_tt(fontsize = 0.85)
 ```
@@ -1749,50 +1713,46 @@ decomp_cor |>
 
 We set out to understand not merely *that* familiarity affects face recognition, but *how* — specifically, which latent computational processes are modulated when a face is familiar versus novel.
 By fitting linear ballistic accumulator models to recognition data across a series of experiments, we show that familiarity affects both drift rates and thresholds.
-This computational signature — higher drift rates for correct responses to novel faces, accompanied by a higher threshold for the novel response — replicated across visual familiarity (Experiments 1 and 2) and visual familiarity plus person knowledge (Experiments 3 and 4).
-Decomposing the drift rates further showed that this novelty advantage did not reflect better discriminability of novel faces in general, but a component favouring the novel response irrespective of the face presented, whereas familiar faces produced more total evidence than novel faces.
+Across visual familiarity (Experiments 1 and 2) and visual familiarity plus person knowledge (Experiments 3 and 4), the difference between correct and error drift rates was larger for novel than for familiar faces, and more evidence was required before a face was judged to be novel.
+Because familiarity was confounded with study status in our design, the drift rate difference can reflect either a genuine difference in the quality of evidence provided by novel and familiar faces, or a bias favouring the novel response irrespective of the face presented.
+Below, we consider each possibility in turn, before discussing the threshold results.
 These findings move beyond manifest measures of accuracy and response time to characterise the decision-level mechanisms that underpin familiar face recognition [@phillipsStateModellingFace2025].
 
 ## The impact of visual familiarity
 
-The most theoretically important finding is the combination of drift rate and threshold effects.
-Across Experiments 1 and 2, the novelty advantage in drift rate was substantially larger than the difference in threshold.
-This dissociation matters because the two parameters reflect qualitatively different aspects of the decision process.
-Drift rate indexes the quality of evidence accumulation — how cleanly and rapidly perceptual and cognitive systems extract decision-relevant information from a face.
-Threshold indexes how much accumulated evidence is required before a decision is triggered.
-
-At least three accounts could explain the drift rate advantage for novel faces.
-The first is a perceptual account.
-Within the Bruce and Young framework [@bruceUnderstandingFaceRecognition1986], visual familiarity modulates structural encoding and feature matching within the core face processing system [@gobbiniNeuralResponseVisual2006].
-Novel faces may therefore provide a cleaner, less ambiguous signal of mismatch, consistent with a "pop-out" or novelty detection mechanism [@tulvingNoveltyAssessmentBrain1995; @kormi-nouriNoveltyEffectSupport2005].
-By contrast, recently learned faces may produce noisier evidence because of interference from accumulated but imperfectly consolidated memory traces [@rapcsakFaceRecognition2019].
+The first possibility is that novel faces provide higher-quality evidence than familiar faces.
+Drift rate indexes how cleanly and rapidly perceptual and cognitive systems extract decision-relevant information from a face, and two accounts predict an advantage for novel faces on this measure.
+According to a perceptual account, set within the Bruce and Young framework [@bruceUnderstandingFaceRecognition1986], visual familiarity modulates structural encoding and feature matching within the core face processing system [@gobbiniNeuralResponseVisual2006].
+Novel faces may therefore provide a cleaner, less ambiguous signal of mismatch, consistent with a "pop-out" or novelty detection mechanism [@tulvingNoveltyAssessmentBrain1995; @kormi-nouriNoveltyEffectSupport2005], whereas recently learned faces may produce noisier evidence because of interference from accumulated but imperfectly consolidated memory traces [@rapcsakFaceRecognition2019].
 Consistent with this, passive visual exposure to unnamed faces can reduce, rather than improve, discriminability in old/new recognition, possibly because such faces lack the distinctive conceptual information that would help to identify where they were encountered [@akanHaventSeenYou2023].
-The second is a differentiation account.
-In differentiation models of recognition memory, well-encoded study items make non-studied items match memory less well, so that the evidence for rejecting a lure increases as learning becomes stronger [@shiffrinModelRecognitionMemory1997; @crissDifferentiationResponseBias2010].
-On this view, the novelty advantage in drift rate reflects how clearly novel faces mismatch the stored representations of the learned set, not a property of novel faces themselves.
-The third is a decision-level account.
+According to a differentiation account, well-encoded study items make non-studied items match memory less well, so that the evidence for rejecting a lure increases as learning becomes stronger [@shiffrinModelRecognitionMemory1997; @crissDifferentiationResponseBias2010].
+On this view, the novelty advantage reflects how clearly novel faces mismatch the stored representations of the learned set, rather than a property of novel faces themselves.
+One observation is, however, difficult to reconcile with both accounts.
+The novel accumulator also received substantial evidence on trials with learned and, particularly, famous faces, where it drove errors, and neither a perceptual novelty signal nor differentiation predicts strong novelty evidence for a face that is well known.
+
+The second possibility is that the drift rate difference reflects a bias in how evidence is evaluated.
 In evidence accumulation models, drift rates are defined relative to a drift criterion, the point that separates evidence favouring one response from evidence favouring the other [@ratcliffDiffusionDecisionModel2008].
 This criterion is partly under participants' control: in recognition memory, lure drift rates decrease when participants expect strong memories, even when memory strength is varied only at test [@starnsDiffusionModelDrift2012].
-A drift criterion that favours the novel response would raise the drift rate of the novel accumulator irrespective of the face presented [@whiteDecomposingBiasDifferent2014].
+A drift criterion that favours the novel response would raise the drift rate of the novel accumulator irrespective of the face presented [@whiteDecomposingBiasDifferent2014], which is exactly the pattern captured by the drift bias component.
+Drift bias was positive in all four experiments, and the novelty advantage in drift rate was equal to twice this component.
+On this view, participants may have adopted a stricter standard for calling a face familiar than for calling it novel, so that ambiguous evidence was more readily counted in favour of novelty.
+Because familiarity and study status were confounded, this possibility cannot be formally distinguished from a genuine asymmetry in evidence quality between novel and familiar faces.
+However, it accounts more naturally for the strong novel accumulator observed on familiar trials.
 
-Because familiarity and study status were confounded in our design, these accounts cannot be formally distinguished.
-Nonetheless, decomposing the drift rates is informative.
-Familiar faces produced more, not less, total evidence than novel faces, which is difficult to reconcile with the idea that familiar faces simply generate a weaker or noisier signal.
-The novelty advantage in correct-response drift rates was instead carried by a component favouring the novel accumulator irrespective of the face presented, which was accompanied by a threshold difference favouring the familiar response.
-However, these two bias components were strongly correlated across posterior samples (r = .67–.91), and this correlation remained when both were expressed relative to the overall level of drift rates and thresholds (r = .60–.92), whereas neither discriminability nor the stimulus effect was correlated with the threshold difference (|r| < .06).
+The threshold results point to a bias in the opposite direction.
+In a yes/no recognition task, participants set separate response criteria for the "familiar" and "novel" responses.
+The positive threshold bias indicates that participants required more evidence before committing to a rejection than to an endorsement, that is, a bias towards endorsing familiarity [@stretchDifferenceStrengthbasedFrequencybased1998].
+The drift and threshold bias components therefore favoured opposite responses.
+However, these two components were strongly correlated across posterior samples (r = .67–.91), and this correlation remained when both were expressed relative to the overall level of drift rates and thresholds (r = .60–.92), whereas discriminability was not correlated with threshold bias (|r| < .04).
 This indicates that the model constrained the combined effect of the two biases on choice well, but not how it was divided between evidence evaluation and response caution.
 We therefore refrain from interpreting either bias component in isolation.
-The present data are compatible with a decision-level contribution to the novelty advantage, but a design that crosses familiarity with study status, and more trials per condition, would be needed to identify where such a bias arises.
-
-The threshold difference itself reflects a different influence on performance.
-In a yes/no recognition task, participants set separate response criteria for the "familiar" and "novel" responses.
-The higher threshold for the novel response indicates that participants required more evidence before committing to a rejection, that is, a bias towards endorsing familiarity [@stretchDifferenceStrengthbasedFrequencybased1998].
-Because the drift rate effect is substantially larger, the net behavioural outcome remains a novel face advantage in speed and accuracy.
+Because the drift rate effect was substantially larger, the net behavioural outcome remains a novel face advantage in speed and accuracy.
+The present data are thus compatible with a decision-level contribution to the novelty advantage, but a design that crosses familiarity with study status, and more trials per condition, would be needed to identify where such a bias arises.
 
 ## The impact of person knowledge
 
 Extending these findings to person knowledge is theoretically important because famous faces engage not only the core face processing system but also the extended system, which mediates retrieval of identity-specific person knowledge [@gobbiniNeuralSystemsRecognition2007; @duchaineRevisedNeuralFramework2015].
-Experiments 3 and 4 showed a pattern broadly consistent with Experiments 1 and 2: novel faces produced higher drift rates for correct responses and a higher threshold than famous faces, and famous faces produced more total evidence than novel faces.
+Experiments 3 and 4 showed a pattern broadly consistent with Experiments 1 and 2: the difference between correct and error drift rates was larger for novel than for famous faces, and threshold bias again favoured the familiar response.
 This raises the possibility that the computational signature of novelty generalises beyond visual familiarity to person knowledge contexts.
 Notably, discriminability did not differ systematically between experiments using visual familiarity and person knowledge.
 What differed was the size of the bias components, which were approximately twice as large with famous faces.
