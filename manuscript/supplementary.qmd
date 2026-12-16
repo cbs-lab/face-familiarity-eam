@@ -56,30 +56,43 @@ editor:
 #| include: false
 
 pkgs <- c(
-  "tidyverse", "RColorBrewer", "patchwork", "paletteer", 
-  "here", "EMC2", "tidybayes", "tinytable", "osfr", "ragg"
+  "tidyverse",
+  "RColorBrewer",
+  "patchwork",
+  "paletteer",
+  "here",
+  "EMC2",
+  "tidybayes",
+  "tinytable",
+  "osfr",
+  "ragg"
 )
 vapply(
-  pkgs, library, logical(1),
-  character.only = TRUE, logical.return = TRUE
+  pkgs,
+  library,
+  logical(1),
+  character.only = TRUE,
+  logical.return = TRUE
 )
 
 knitr::opts_chunk$set(echo = FALSE)
 
 theme_set(
   theme_bw() +
-    theme(text = element_text(size = 15, face = "bold"), 
-          title = element_text(size = 15, face = "bold"),
-          legend.position = "none")
+    theme(
+      text = element_text(size = 15, face = "bold"),
+      title = element_text(size = 15, face = "bold"),
+      legend.position = "none"
+    )
 )
 ## plot settings ##
 ## Plot colors
 safe_pal <- paletteer_d("rcartocolor::Safe", 4)
 
 myColors_3 <- c(
-  "novel"   = safe_pal[1],
+  "novel" = safe_pal[1],
   "learned" = safe_pal[2],
-  "famous"  = safe_pal[3]
+  "famous" = safe_pal[3]
 )
 
 # Subsets for single-experiment plots if still needed
@@ -117,7 +130,10 @@ Because our inferences rely on group-level differences between conditions rather
 #| fig-width: 8
 #| fig-height: 6
 
-knitr::include_graphics(here("manuscript", "figures", "parameter_recovery_subject.png"), dpi = 800)
+knitr::include_graphics(
+  here("manuscript", "figures", "parameter_recovery_subject.png"),
+  dpi = 800
+)
 ```
 
 
@@ -131,52 +147,87 @@ The example parameter names here are for Experiments 1 and 2 (i.e., Novel vs Lea
 
 prior_lba_table <- tibble(
   parameter = c(
-    "v_SNovel:lMFALSE", "v_SLearned:lMFALSE",
-    "v_SNovel:lMTRUE",  "v_SLearned:lMTRUE",
+    "v_SNovel:lMFALSE",
+    "v_SLearned:lMFALSE",
+    "v_SNovel:lMTRUE",
+    "v_SLearned:lMTRUE",
     "sv_lMTRUE",
-    "B_lRNovel", "B_lRLearned",
-    "A", "t0"
+    "B_lRNovel",
+    "B_lRLearned",
+    "A",
+    "t0"
   ),
   description = c(
-    "Drift rate", "Drift rate",
-    "Drift rate", "Drift rate",
+    "Drift rate",
+    "Drift rate",
+    "Drift rate",
+    "Drift rate",
     "SD drift rate (true accumulator)",
-    "Threshold", "Threshold",
-    "Start point", "Non-decision time"
+    "Threshold",
+    "Threshold",
+    "Start point",
+    "Non-decision time"
   ),
   condition = c(
-    "Novel", "Learned",
-    "Novel", "Learned",
+    "Novel",
+    "Learned",
+    "Novel",
+    "Learned",
     "-",
-    "-", "-",
-    "-", "-"
+    "-",
+    "-",
+    "-",
+    "-"
   ),
   correct = c(
-    "False", "False",
-    "True",  "True",
+    "False",
+    "False",
     "True",
-    "-", "-",
-    "-", "-"
+    "True",
+    "True",
+    "-",
+    "-",
+    "-",
+    "-"
   ),
   response = c(
-    "-", "-", "-", "-", "-",
-    "Novel", "Learned",
-    "-", "-"
+    "-",
+    "-",
+    "-",
+    "-",
+    "-",
+    "Novel",
+    "Learned",
+    "-",
+    "-"
   ),
   mean = c(
-    "0", "0", "1", "1",
+    "0",
+    "0",
+    "1",
+    "1",
     "log(0.5)",
-    "log(1)", "log(1)", "log(0.5)", "log(0.3)"
+    "log(1)",
+    "log(1)",
+    "log(0.5)",
+    "log(0.3)"
   ),
   sd = c(
-    "2", "2", "2", "2",
-    "0.5", "0.5", "0.5", "0.3", "0.3"
+    "2",
+    "2",
+    "2",
+    "2",
+    "0.5",
+    "0.5",
+    "0.5",
+    "0.3",
+    "0.3"
   )
 )
 
 ## create the table
-prior_lba_table |> 
-  tt() |> 
+prior_lba_table |>
+  tt() |>
   style_tt(fontsize = 0.85)
 ```
 
@@ -233,42 +284,40 @@ Start point (A) was allowed to vary based on the response (Learned vs Novel for 
 #| include: FALSE
 
 lba_formula_start <- tribble(
-  ~Parameter, ~Label, ~Condition, ~Response, ~Accuracy, ~Fixed,
-  "Start point", "A", "no", "yes", "no", "-",
-  "Mean drift rate", "v", "yes", "no", "yes", "-",
-  "SD drift rate", "sd_v", "no", "no", "yes", "-",
-  "SD false drift rate", "false.sd_v", "-", "-", "-", "1",
-  "Threshold", "b", "yes", "yes", "no", "-",
-  "Non-decision time", "t0", "no", "no", "no", "-",
-) |> 
-  tt() |> 
+  ~Parameter            , ~Label       , ~Condition , ~Response , ~Accuracy , ~Fixed ,
+  "Start point"         , "A"          , "no"       , "yes"     , "no"      , "-"    ,
+  "Mean drift rate"     , "v"          , "yes"      , "no"      , "yes"     , "-"    ,
+  "SD drift rate"       , "sd_v"       , "no"       , "no"      , "yes"     , "-"    ,
+  "SD false drift rate" , "false.sd_v" , "-"        , "-"       , "-"       , "1"    ,
+  "Threshold"           , "b"          , "yes"      , "yes"     , "no"      , "-"    ,
+  "Non-decision time"   , "t0"         , "no"       , "no"      , "no"      , "-"    ,
+) |>
+  tt() |>
   style_tt(fontsize = 0.85)
 
 lba_formula_t0 <- tribble(
-  ~Parameter, ~Label, ~Condition, ~Response, ~Accuracy, ~Fixed,
-  "Start point", "A", "no", "no", "no", "-",
-  "Mean drift rate", "v", "yes", "no", "yes", "-",
-  "SD drift rate", "sd_v", "no", "no", "yes", "-",
-  "SD false drift rate", "false.sd_v", "-", "-", "-", "1",
-  "Threshold", "b", "yes", "yes", "no", "-",
-  "Non-decision time", "t0", "yes", "no", "no", "-",
-) |> 
-  tt() |> 
+  ~Parameter            , ~Label       , ~Condition , ~Response , ~Accuracy , ~Fixed ,
+  "Start point"         , "A"          , "no"       , "no"      , "no"      , "-"    ,
+  "Mean drift rate"     , "v"          , "yes"      , "no"      , "yes"     , "-"    ,
+  "SD drift rate"       , "sd_v"       , "no"       , "no"      , "yes"     , "-"    ,
+  "SD false drift rate" , "false.sd_v" , "-"        , "-"       , "-"       , "1"    ,
+  "Threshold"           , "b"          , "yes"      , "yes"     , "no"      , "-"    ,
+  "Non-decision time"   , "t0"         , "yes"      , "no"      , "no"      , "-"    ,
+) |>
+  tt() |>
   style_tt(fontsize = 0.85)
 
 lba_formula_all <- tribble(
-  ~Parameter, ~Label, ~Condition, ~Response, ~Accuracy, ~Fixed,
-  "Start point", "A", "no", "yes", "no", "-",
-  "Mean drift rate", "v", "yes", "no", "yes", "-",
-  "SD drift rate", "sd_v", "no", "no", "yes", "-",
-  "SD false drift rate", "false.sd_v", "-", "-", "-", "1",
-  "Threshold", "b", "yes", "yes", "no", "-",
-  "Non-decision time", "t0", "yes", "no", "no", "-",
-) |> 
-  tt() |> 
+  ~Parameter            , ~Label       , ~Condition , ~Response , ~Accuracy , ~Fixed ,
+  "Start point"         , "A"          , "no"       , "yes"     , "no"      , "-"    ,
+  "Mean drift rate"     , "v"          , "yes"      , "no"      , "yes"     , "-"    ,
+  "SD drift rate"       , "sd_v"       , "no"       , "no"      , "yes"     , "-"    ,
+  "SD false drift rate" , "false.sd_v" , "-"        , "-"       , "-"       , "1"    ,
+  "Threshold"           , "b"          , "yes"      , "yes"     , "no"      , "-"    ,
+  "Non-decision time"   , "t0"         , "yes"      , "no"      , "no"      , "-"    ,
+) |>
+  tt() |>
   style_tt(fontsize = 0.85)
-
-
 ```
 
 ::::: {#tbl-formula-all layout-ncol="1"}
@@ -468,8 +517,8 @@ decomp_all <- theta_all |>
     values_from = value
   ) |>
   rename(
-    v_NN = v_SNovel_lMTRUE,   # novel face,    "novel" accumulator (correct)
-    v_NF = v_SNovel_lMFALSE,  # novel face,    "familiar" accumulator (error)
+    v_NN = v_SNovel_lMTRUE, # novel face,    "novel" accumulator (correct)
+    v_NF = v_SNovel_lMFALSE, # novel face,    "familiar" accumulator (error)
     v_LF = v_SLearned_lMTRUE, # familiar face, "familiar" accumulator (correct)
     v_LN = v_SLearned_lMFALSE # familiar face, "novel" accumulator (error)
   ) |>
@@ -637,22 +686,22 @@ list_participant_analysis_5 <- data_exp5 |> distinct(pid) |> pull(pid)
 demo_exp5 <- read_csv(here("exp_3", "data", "demo_exp_3_clean.csv"))
 
 participant_summary <- tibble(
-    Experiment = "Experiment 5",
-    Setting = "Lab",
-    Completed = excl_exp5$completed,
-    `RT exclusions` = excl_exp5$exclude_rt,
-    `Accuracy exclusions` = excl_exp5$exclude_acc,
-    `Familiarity exclusions` = as.character(excl_exp5$exclude_ratings),
-    `Final n` = excl_exp5$final_n,
-    Female = sum(demo_exp5$gender == "Female"),
-    Male = sum(demo_exp5$gender == "Male"),
-    `Mean age (SD)` = paste0(
-      round(mean(demo_exp5$age), 1),
-      " (",
-      round(sd(demo_exp5$age), 1),
-      ")"
-    )
+  Experiment = "Experiment 5",
+  Setting = "Lab",
+  Completed = excl_exp5$completed,
+  `RT exclusions` = excl_exp5$exclude_rt,
+  `Accuracy exclusions` = excl_exp5$exclude_acc,
+  `Familiarity exclusions` = as.character(excl_exp5$exclude_ratings),
+  `Final n` = excl_exp5$final_n,
+  Female = sum(demo_exp5$gender == "Female"),
+  Male = sum(demo_exp5$gender == "Male"),
+  `Mean age (SD)` = paste0(
+    round(mean(demo_exp5$age), 1),
+    " (",
+    round(sd(demo_exp5$age), 1),
+    ")"
   )
+)
 
 exp5_row <- participant_summary |> filter(Experiment == "Experiment 5")
 
@@ -750,22 +799,41 @@ paired_plot <- function(df, yvar, ylab, ylims, facet = TRUE) {
   pos <- position_jitter(width = 0.06, height = 0, seed = 123)
 
   p <- ggplot(df, aes(x = cond, y = {{ yvar }}, fill = cond, colour = cond)) +
-    geom_line(aes(group = pid), position = pos,
-              colour = "grey70", linewidth = 0.3, alpha = 0.5) +
+    geom_line(
+      aes(group = pid),
+      position = pos,
+      colour = "grey70",
+      linewidth = 0.3,
+      alpha = 0.5
+    ) +
     geom_point(position = pos, alpha = 0.5, size = 1.5) +
-    stat_summary(fun.data = mean_se, fun.args = list(mult = 1.96),
-                 geom = "pointrange", colour = "black",
-                 size = 0.6, linewidth = 1.2) +
-    stat_summary(aes(group = experiment), fun = mean, geom = "line",
-                 colour = "black", linewidth = 0.8) +
+    stat_summary(
+      fun.data = mean_se,
+      fun.args = list(mult = 1.96),
+      geom = "pointrange",
+      colour = "black",
+      size = 0.6,
+      linewidth = 1.2
+    ) +
+    stat_summary(
+      aes(group = experiment),
+      fun = mean,
+      geom = "line",
+      colour = "black",
+      linewidth = 0.8
+    ) +
     scale_fill_manual(values = myColors_3) +
     scale_colour_manual(values = myColors_3) +
     coord_cartesian(ylim = ylims) +
     labs(x = NULL, y = ylab)
 
   if (facet) {
-    p <- p + facet_grid(~experiment, scales = "free_x",
-                        labeller = labeller(experiment = ~ paste("Experiment", .x)))
+    p <- p +
+      facet_grid(
+        ~experiment,
+        scales = "free_x",
+        labeller = labeller(experiment = ~ paste("Experiment", .x))
+      )
   }
   p
 }
@@ -780,8 +848,12 @@ density_plot <- function(df, xlims = NULL) {
     scale_colour_manual(values = myColors_3) +
     scale_x_continuous(breaks = scales::breaks_pretty(n = 4)) +
     coord_cartesian(xlim = xlims) +
-    labs(x = "Response time [s]", y = "Density",
-         fill = "Condition", colour = "Condition") +
+    labs(
+      x = "Response time [s]",
+      y = "Density",
+      fill = "Condition",
+      colour = "Condition"
+    ) +
     theme(
       legend.position = "inside",
       legend.position.inside = c(0.2, 0.85),
@@ -791,16 +863,27 @@ density_plot <- function(df, xlims = NULL) {
 }
 
 ## Combine the three panels for one experiment
-plot_single_exp <- function(df, acc_ylims = c(0, 100), rt_ylims = NULL,
-                            density_xlims = NULL) {
-  if (!"experiment" %in% names(df)) df$experiment <- 1L   # single experiment
+plot_single_exp <- function(
+  df,
+  acc_ylims = c(0, 100),
+  rt_ylims = NULL,
+  density_xlims = NULL
+) {
+  if (!"experiment" %in% names(df)) {
+    df$experiment <- 1L
+  } # single experiment
 
   acc <- summarise_pid(df, "acc", ~ mean(.x) * 100)
-  rt  <- summarise_pid(df, "rt", mean)
+  rt <- summarise_pid(df, "rt", mean)
 
-  p_acc  <- paired_plot(acc, pid_val, "Accuracy [%]", acc_ylims, facet = FALSE)
-  p_rt   <- paired_plot(rt,  pid_val, "Mean RT [s]",
-                        rt_ylims %||% c(0, max(rt$pid_val) * 1.1), facet = FALSE)
+  p_acc <- paired_plot(acc, pid_val, "Accuracy [%]", acc_ylims, facet = FALSE)
+  p_rt <- paired_plot(
+    rt,
+    pid_val,
+    "Mean RT [s]",
+    rt_ylims %||% c(0, max(rt$pid_val) * 1.1),
+    facet = FALSE
+  )
   p_dens <- density_plot(df, density_xlims)
 
   (p_acc | p_rt | p_dens) +
@@ -811,16 +894,18 @@ plot_single_exp <- function(df, acc_ylims = c(0, 100), rt_ylims = NULL,
 
 ```{r}
 #| include: false
-data_exp5 <- read_csv(here("exp_3", "data", "data_exp_3.csv"),
-                      show_col_types = FALSE) |>
+data_exp5 <- read_csv(
+  here("exp_3", "data", "data_exp_3.csv"),
+  show_col_types = FALSE
+) |>
   mutate(
-    pid        = as.integer(factor(pid)),
+    pid = as.integer(factor(pid)),
     experiment = 5L,
-    cond       = str_to_lower(cond)
+    cond = str_to_lower(cond)
   ) |>
   select(pid, experiment, cond, acc, rt)
 
-count(data_exp5, cond)   # check the condition labels
+count(data_exp5, cond) # check the condition labels
 ```
 
 ```{r}
